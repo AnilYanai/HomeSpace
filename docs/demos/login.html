@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HomeSpace — Login (Full-Screen)</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      min-height: 100%;
+      background: #FFFFFF;
+      color: #231914;
+      font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    }
+
+    /* Full-bleed responsive split layout */
+    .stage {
+      width: 100%;
+      min-height: 100vh;
+      display: grid;
+      grid-template-columns: 1.08fr 0.92fr;
+    }
+
+    @media (max-width: 860px) {
+      .stage { grid-template-columns: 1fr; }
+      .brand-side { min-height: 300px; padding: 24px 24px 28px; }
+      .scene-wrap { max-width: 300px; margin: 12px auto 8px; }
+      .float-chip { scale: 0.84; }
+      .chip-a { left: -12px; top: 4px; }
+      .chip-b { left: -12px; bottom: 8px; }
+      .chip-c { right: -12px; top: 20px; }
+      .brand-tagline { font-size: 20px; }
+      .form-side { padding: 28px 24px 36px; }
+    }
+
+    /* Calm, purposeful animations only */
+    @keyframes smokeCurl {
+      0%   { transform: translate(0px, 0px) scale(0.45); opacity: 0; }
+      20%  { opacity: 0.58; }
+      55%  { transform: translate(7px, -24px) scale(1.0); opacity: 0.36; }
+      100% { transform: translate(-2px, -50px) scale(1.45); opacity: 0; }
+    }
+    @keyframes smokeCurlAlt {
+      0%   { transform: translate(0px, 0px) scale(0.42); opacity: 0; }
+      22%  { opacity: 0.52; }
+      55%  { transform: translate(-6px, -25px) scale(1.02); opacity: 0.34; }
+      100% { transform: translate(5px, -52px) scale(1.48); opacity: 0; }
+    }
+    @keyframes cardFloat {
+      0%, 100% { transform: translateY(0px); }
+      50%      { transform: translateY(-5px); }
+    }
+    @keyframes formReveal {
+      from { opacity: 0; transform: translateY(10px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes panelIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    @keyframes drawCheck { from { stroke-dashoffset: 30; } to { stroke-dashoffset: 0; } }
+    @keyframes shakeX {
+      0%, 100% { transform: translateX(0); }
+      20%, 60% { transform: translateX(-6px); }
+      40%, 80% { transform: translateX(6px); }
+    }
+    @keyframes modalPop {
+      from { opacity: 0; transform: scale(0.95) translateY(6px); }
+      to   { opacity: 1; transform: scale(1) translateY(0); }
+    }
+
+    .smoke-1    { animation: smokeCurl 5.2s ease-out infinite; transform-box: fill-box; transform-origin: center; }
+    .smoke-2    { animation: smokeCurlAlt 5.2s ease-out infinite 1.7s; transform-box: fill-box; transform-origin: center; }
+    .smoke-3    { animation: smokeCurl 5.2s ease-out infinite 3.4s; transform-box: fill-box; transform-origin: center; }
+    .chip-a     { animation: cardFloat 6.5s ease-in-out infinite; }
+    .chip-b     { animation: cardFloat 7.2s ease-in-out infinite -2s; }
+    .chip-c     { animation: cardFloat 6.8s ease-in-out infinite -3.6s; }
+    .form-stagger { opacity: 0; animation: formReveal 420ms cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+
+    .fade-in    { animation: panelIn 300ms cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+    .spinner    { width: 17px; height: 17px; border: 2.5px solid rgba(255,255,255,0.35); border-top-color: #fff; border-radius: 9999px; animation: spin 650ms linear infinite; }
+    .check-path { stroke-dasharray: 30; stroke-dashoffset: 30; animation: drawCheck 360ms cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+    .shake      { animation: shakeX 360ms ease; }
+    .modal-pop  { animation: modalPop 260ms cubic-bezier(0.34, 1.56, 0.64, 1) forwards; }
+
+    /* Segmented control */
+    .mode-switch {
+      position: relative;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      padding: 4px;
+      border-radius: 14px;
+      background: #FFF1E6;
+      border: 1px solid #F7D9C0;
+    }
+    .mode-thumb {
+      position: absolute;
+      top: 4px; bottom: 4px; left: 4px;
+      width: calc(50% - 4px);
+      border-radius: 10px;
+      background: #FFFFFF;
+      box-shadow: 0 3px 10px -2px rgba(234, 88, 12, 0.22);
+      transition: transform 340ms cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .mode-switch.is-signup .mode-thumb { transform: translateX(100%); }
+
+    /* Floating inputs */
+    .field-wrap { position: relative; }
+    .field-input {
+      width: 100%;
+      background: #FFFBF7;
+      border: 1.5px solid #F2D8C2;
+      border-radius: 14px;
+      padding: 19px 14px 7px 42px;
+      font-size: 14px;
+      color: #231914;
+      transition: border-color 180ms ease, box-shadow 180ms ease, background 180ms ease;
+    }
+    .field-input:focus {
+      outline: none; background: #FFFFFF; border-color: #F97316;
+      box-shadow: 0 0 0 4px rgba(249, 115, 22, 0.14);
+    }
+    .field-label {
+      position: absolute; left: 42px; top: 14px;
+      font-size: 13px; color: #9A7660; pointer-events: none;
+      transition: transform 190ms cubic-bezier(0.22, 1, 0.36, 1), font-size 190ms ease, color 180ms ease;
+    }
+    .field-input:focus + .field-label,
+    .field-input:not(:placeholder-shown) + .field-label {
+      transform: translateY(-8px); font-size: 12px; font-weight: 600; color: #EA580C;
+    }
+    .field-icon {
+      position: absolute; left: 14px; top: 50%; transform: translateY(-50%);
+      color: #C28C67; pointer-events: none; transition: color 180ms ease;
+    }
+    .field-wrap:focus-within .field-icon { color: #EA580C; }
+
+    /* CTA button */
+    .cta-btn {
+      background: linear-gradient(135deg, #FF8338 0%, #EA580C 100%);
+      color: #FFFFFF; border-radius: 14px;
+      box-shadow: 0 12px 26px -10px rgba(234, 88, 12, 0.56);
+      transition: transform 240ms cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 220ms ease, background 260ms ease;
+      position: relative; overflow: hidden;
+    }
+    .cta-btn:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 16px 32px -10px rgba(234, 88, 12, 0.66); }
+    .cta-btn:active:not(:disabled) { transform: scale(0.97); }
+    .cta-btn::after {
+      content: ""; position: absolute; inset: 0; width: 44%;
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,0.3), transparent);
+      transform: translateX(-130%);
+    }
+    .cta-btn:hover:not(:disabled)::after { animation: shimmer 850ms ease; }
+    .cta-btn.success {
+      background: linear-gradient(135deg, #16A34A 0%, #15803D 100%);
+      box-shadow: 0 12px 26px -10px rgba(22, 163, 74, 0.48);
+    }
+
+    /* Integrated server pill */
+    .srv-pill {
+      transition: border-color 180ms ease, background 180ms ease, transform 180ms ease;
+    }
+    .srv-pill:hover {
+      border-color: #FDBA74;
+      background: #FFF6EE;
+    }
+    .srv-pill:hover .srv-gear {
+      transform: rotate(60deg);
+    }
+    .srv-gear {
+      transition: transform 320ms cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .toast-pill {
+      transition: transform 320ms cubic-bezier(0.34, 1.56, 0.64, 1), opacity 220ms ease;
+      transform: translate(-50%, 20px) scale(0.94);
+      opacity: 0; pointer-events: none;
+    }
+    .toast-pill.show { transform: translate(-50%, 0) scale(1); opacity: 1; }
+  </style>
+</head>
+<body>
+
+  <main class="stage">
+
+    <!-- ================= LEFT HALF: FULL-HEIGHT CITRUS STORY STAGE ================= -->
+    <section class="brand-side relative flex flex-col justify-between p-10 lg:p-14 text-white overflow-hidden"
+             style="background: linear-gradient(150deg, #FFA057 0%, #F97316 46%, #EA580C 100%);">
+
+      <!-- Subtle depth shapes -->
+      <div class="pointer-events-none absolute -top-24 -right-24 w-96 h-96 rounded-full bg-white/12"></div>
+      <div class="pointer-events-none absolute -bottom-28 -left-24 w-[420px] h-[420px] rounded-full bg-white/10"></div>
+
+      <!-- Brand mark -->
+      <div class="relative flex items-center gap-2.5">
+        <div class="w-10 h-10 rounded-xl bg-white/20 border border-white/30 backdrop-blur-sm flex items-center justify-center">
+          <svg class="w-5 h-5 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 10.5 12 3l9 7.5" /><path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5" />
+          </svg>
+        </div>
+        <span class="font-bold text-xl tracking-tight">HomeSpace</span>
+      </div>
+
+      <!-- Meaningful Living Home Scene (Dawn glow + chimney smoke + floating home signals) -->
+      <div class="scene-wrap relative my-auto py-4 w-full max-w-[460px] mx-auto flex items-center justify-center">
+
+        <!-- Floating meaningful micro-cards around the house -->
+        <div class="float-chip chip-a absolute top-6 left-0 px-3.5 py-2.5 rounded-2xl bg-white/95 shadow-lg flex items-center gap-2.5" style="color:#231914;">
+          <div class="w-7 h-7 rounded-lg flex items-center justify-center" style="background:#FFF1E6; color:#EA580C;">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M19.5 12.6 12 20l-7.5-7.4a5 5 0 0 1 7.1-7.1l.4.4.4-.4a5 5 0 0 1 7.1 7.1Z"/></svg>
+          </div>
+          <div class="text-xs leading-tight">
+            <div class="font-bold">8:00 AM Dose</div>
+            <div style="color:#8A6853;">Dad · Taken ✓</div>
+          </div>
+        </div>
+
+        <div class="float-chip chip-b absolute bottom-10 -left-2 px-3.5 py-2.5 rounded-2xl bg-white/95 shadow-lg flex items-center gap-2.5" style="color:#231914;">
+          <div class="w-7 h-7 rounded-lg flex items-center justify-center" style="background:#FFF1E6; color:#EA580C;">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+          </div>
+          <div class="text-xs leading-tight">
+            <div class="font-bold">Private Vault</div>
+            <div style="color:#8A6853;">Encrypted local</div>
+          </div>
+        </div>
+
+        <div class="float-chip chip-c absolute top-14 -right-2 px-3.5 py-2.5 rounded-2xl bg-white/95 shadow-lg flex items-center gap-2.5" style="color:#231914;">
+          <div class="w-7 h-7 rounded-lg flex items-center justify-center" style="background:#FFF1E6; color:#EA580C;">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+          </div>
+          <div class="text-xs leading-tight">
+            <div class="font-bold">Bills Logged</div>
+            <div style="color:#8A6853;">On budget</div>
+          </div>
+        </div>
+
+        <!-- Cozy Home Illustration -->
+        <svg viewBox="0 0 320 260" class="w-full max-w-[340px]">
+          <defs>
+            <radialGradient id="dawnGlow" cx="50%" cy="62%" r="52%">
+              <stop offset="0%" stop-color="#FFF7ED" stop-opacity="0.72" />
+              <stop offset="55%" stop-color="#FDBA74" stop-opacity="0.28" />
+              <stop offset="100%" stop-color="#F97316" stop-opacity="0" />
+            </radialGradient>
+          </defs>
+
+          <!-- Soft static dawn glow -->
+          <circle cx="160" cy="146" r="108" fill="url(#dawnGlow)" />
+
+          <!-- Subtle horizon hills -->
+          <path d="M18 214 Q95 184 176 206 Q244 182 302 214 L302 232 L18 232 Z" fill="rgba(255,255,255,0.16)" />
+
+          <!-- Warm rising smoke puffs (behind chimney rim) -->
+          <circle class="smoke-1" cx="209" cy="84" r="7.5" fill="rgba(255,255,255,0.85)" />
+          <circle class="smoke-2" cx="209" cy="84" r="8.5" fill="rgba(255,247,237,0.8)" />
+          <circle class="smoke-3" cx="209" cy="84" r="8" fill="rgba(255,255,255,0.85)" />
+
+          <!-- Chimney + cap rim -->
+          <rect x="198" y="88" width="22" height="44" rx="3" fill="#FFE4CC" />
+          <rect x="195" y="85" width="28" height="6" rx="3" fill="#FFF7ED" />
+
+          <!-- Cozy White House Body -->
+          <path d="M88 140 L160 80 L232 140 L224 140 L224 206 Q224 214 216 214 L104 214 Q96 214 96 206 L96 140 Z"
+                fill="#FFFFFF" />
+          <!-- Warm roof overhang -->
+          <path d="M76 144 L160 74 L244 144" fill="none" stroke="#FFF1E6" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" />
+
+          <!-- Front step & arched door -->
+          <rect x="136" y="210" width="48" height="7" rx="3.5" fill="#FED7AA" />
+          <path d="M144 210 L144 174 A16 16 0 0 1 176 174 L176 210 Z" fill="#F97316" />
+          <circle cx="168" cy="193" r="2.6" fill="#FFF7ED" />
+
+          <!-- Warm living windows -->
+          <rect x="110" y="152" width="22" height="22" rx="5" fill="#FED7AA" />
+          <line x1="121" y1="152" x2="121" y2="174" stroke="#FFFFFF" stroke-width="2" />
+          <line x1="110" y1="163" x2="132" y2="163" stroke="#FFFFFF" stroke-width="2" />
+
+          <rect x="188" y="152" width="22" height="22" rx="5" fill="#FED7AA" />
+          <line x1="199" y1="152" x2="199" y2="174" stroke="#FFFFFF" stroke-width="2" />
+          <line x1="188" y1="163" x2="210" y2="163" stroke="#FFFFFF" stroke-width="2" />
+
+          <!-- Cozy attic round window -->
+          <circle cx="160" cy="122" r="10" fill="#FED7AA" />
+          <line x1="160" y1="112" x2="160" y2="132" stroke="#FFFFFF" stroke-width="1.8" />
+          <line x1="150" y1="122" x2="170" y2="122" stroke="#FFFFFF" stroke-width="1.8" />
+
+          <!-- Static calm trees beside home -->
+          <rect x="66" y="190" width="5" height="24" rx="2" fill="#FFE4CC" />
+          <circle cx="68.5" cy="180" r="15" fill="rgba(255,255,255,0.48)" />
+          <rect x="249" y="194" width="5" height="20" rx="2" fill="#FFE4CC" />
+          <circle cx="251.5" cy="185" r="12" fill="rgba(255,255,255,0.42)" />
+        </svg>
+      </div>
+
+      <!-- Calm headline -->
+      <div class="relative">
+        <div class="brand-tagline text-2xl lg:text-3xl font-bold tracking-tight">Your house, calmly kept.</div>
+      </div>
+    </section>
+
+    <!-- ================= RIGHT HALF: FULL-HEIGHT CLEAN WHITE FORM ================= -->
+    <section class="form-side bg-white flex flex-col justify-between p-8 lg:p-12">
+
+      <!-- Clean Top Bar: ONLY Settings Gear Icon -->
+      <div class="right-topbar flex items-center justify-end">
+        <button type="button" onclick="openServerModal(true)" aria-label="Settings" title="Settings"
+                class="srv-pill w-10 h-10 rounded-full border inline-flex items-center justify-center cursor-pointer"
+                style="border-color:#F2DFCE; background:#FFFBF7; color:#EA580C;">
+          <svg class="srv-gear w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3"/>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Centered Auth Container -->
+      <div class="form-stagger w-full max-w-[380px] mx-auto my-auto space-y-6">
+
+        <div class="space-y-1">
+          <h1 id="auth-heading" class="text-3xl font-bold tracking-tight" style="color:#231914;">Welcome back</h1>
+          <p id="auth-sub" class="text-sm" style="color:#8A6853;">Sign in to continue to HomeSpace.</p>
+        </div>
+
+        <!-- Sign in / Sign up sliding switch -->
+        <div id="mode-switch" class="mode-switch">
+          <div class="mode-thumb"></div>
+          <button type="button" onclick="setMode('signin')" id="tab-signin" class="relative z-10 py-2.5 text-xs font-bold cursor-pointer transition" style="color:#EA580C;">Sign in</button>
+          <button type="button" onclick="setMode('signup')" id="tab-signup" class="relative z-10 py-2.5 text-xs font-semibold cursor-pointer transition" style="color:#8A6853;">Sign up</button>
+        </div>
+
+        <!-- ===== SIGN IN ===== -->
+        <form id="form-signin" onsubmit="submitAuth(event, 'signin')" class="fade-in space-y-4">
+          <div class="field-wrap">
+            <span class="field-icon"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5"/></svg></span>
+            <input id="si-user" type="text" placeholder=" " value="Mathavan" class="field-input" autocomplete="username" />
+            <label for="si-user" class="field-label">Username or email</label>
+          </div>
+
+          <div class="field-wrap">
+            <span class="field-icon"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span>
+            <input id="si-pass" type="password" placeholder=" " value="homespace123" class="field-input pr-11" onkeydown="checkCaps(event)" onkeyup="checkCaps(event)" autocomplete="current-password" />
+            <label for="si-pass" class="field-label">Password</label>
+            <button type="button" onclick="togglePass('si-pass', 'eye-si')" class="absolute right-3.5 top-1/2 -translate-y-1/2 cursor-pointer transition hover:scale-110" style="color:#B07A57;">
+              <svg id="eye-si" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3.5-6.5 10-6.5S22 12 22 12s-3.5 6.5-10 6.5S2 12 2 12Z"/><circle cx="12" cy="12" r="2.8"/></svg>
+            </button>
+          </div>
+
+          <div id="caps-hint" class="hidden text-xs font-medium" style="color:#D97706;">Caps Lock is on</div>
+
+          <div class="flex items-center justify-between text-xs">
+            <label class="flex items-center gap-2 cursor-pointer" style="color:#7A5A46;">
+              <input type="checkbox" checked class="w-4 h-4 accent-orange-500 cursor-pointer" /> Remember me
+            </label>
+            <button type="button" onclick="openResetModal(true)" class="font-semibold hover:underline cursor-pointer" style="color:#EA580C;">Forgot password?</button>
+          </div>
+
+          <p id="si-err" class="hidden text-xs font-medium" style="color:#DC2626;"></p>
+
+          <button id="si-btn" type="submit" class="cta-btn w-full py-3.5 text-sm font-semibold cursor-pointer flex items-center justify-center gap-2">
+            <span>Sign In</span>
+          </button>
+        </form>
+
+        <!-- ===== SIGN UP ===== -->
+        <form id="form-signup" onsubmit="submitAuth(event, 'signup')" class="hidden fade-in space-y-4">
+          <div class="field-wrap">
+            <span class="field-icon"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5"/></svg></span>
+            <input id="su-name" type="text" placeholder=" " class="field-input" autocomplete="name" />
+            <label for="su-name" class="field-label">Full name</label>
+          </div>
+
+          <div class="field-wrap">
+            <span class="field-icon"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg></span>
+            <input id="su-email" type="email" placeholder=" " class="field-input" autocomplete="email" />
+            <label for="su-email" class="field-label">Email</label>
+          </div>
+
+          <div class="field-wrap">
+            <span class="field-icon"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span>
+            <input id="su-pass" type="password" placeholder=" " class="field-input pr-11" autocomplete="new-password" />
+            <label for="su-pass" class="field-label">Password</label>
+            <button type="button" onclick="togglePass('su-pass', 'eye-su')" class="absolute right-3.5 top-1/2 -translate-y-1/2 cursor-pointer" style="color:#B07A57;">
+              <svg id="eye-su" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3.5-6.5 10-6.5S22 12 22 12s-3.5 6.5-10 6.5S2 12 2 12Z"/><circle cx="12" cy="12" r="2.8"/></svg>
+            </button>
+          </div>
+
+          <p id="su-err" class="hidden text-xs font-medium" style="color:#DC2626;"></p>
+
+          <button id="su-btn" type="submit" class="cta-btn w-full py-3.5 text-sm font-semibold cursor-pointer flex items-center justify-center gap-2">
+            <span>Create Account</span>
+          </button>
+
+          <p class="text-xs text-center" style="color:#9A7660;">Create or join a home after signing in inside Settings.</p>
+        </form>
+      </div>
+
+      <!-- Quiet balanced bottom line -->
+      <div class="text-center text-xs mt-8" style="color:#B0907A;">
+        HomeSpace · Open-source &amp; self-hosted
+      </div>
+    </section>
+  </main>
+
+  <!-- Server Connection Modal -->
+  <div id="server-modal" class="hidden fixed inset-0 bg-black/30 backdrop-blur-sm flex items-center justify-center p-4 z-50">
+    <div class="modal-pop w-full max-w-sm rounded-3xl bg-white p-6 space-y-4 border shadow-2xl" style="border-color:#F4DFCC;">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold" style="color:#231914;">Server Settings</h3>
+        <span class="flex items-center gap-1.5 text-xs font-medium" style="color:#16A34A;">
+          <span class="w-2 h-2 rounded-full" style="background:#22C55E;"></span> Online
+        </span>
+      </div>
+      <div class="field-wrap">
+        <span class="field-icon"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a13 13 0 0 1 0 18M12 3a13 13 0 0 0 0 18"/></svg></span>
+        <input id="srv-input" type="text" placeholder=" " value="http://homespace.local:8080" class="field-input" />
+        <label for="srv-input" class="field-label">Server IP / URL</label>
+      </div>
+      <div id="ping-status" class="hidden text-xs font-medium px-3 py-2 rounded-xl"></div>
+      <div class="flex items-center justify-between gap-2">
+        <button type="button" onclick="pingServer()" class="px-3.5 py-2 rounded-xl text-xs font-semibold cursor-pointer border" style="border-color:#F2D8C2; color:#7A5A46;">Test ping</button>
+        <div class="flex gap-2">
+          <button type="button" onclick="openServerModal(false)" class="px-4 py-2 rounded-xl text-xs font-semibold cursor-pointer" style="background:#FFF1E6; color:#9A3412;">Cancel</button>
+          <button type="button" onclick="saveServer()" class="cta-btn px-4 py-2 text-xs font-semibold cursor-pointer">Save</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Forgot Password Modal -->
+  <div id="reset-modal" class="hidden fixed inset-0 bg-black/30 backdrop-blur-sm flex items-center justify-center p-4 z-50">
+    <div class="modal-pop w-full max-w-sm rounded-3xl bg-white p-6 space-y-3.5 border shadow-2xl" style="border-color:#F4DFCC;">
+      <h3 class="text-base font-bold" style="color:#231914;">Password Reset</h3>
+      <p class="text-xs leading-relaxed" style="color:#7A5A46;">Ask your household <strong>ADMIN</strong> for a one-time reset code, or run the reset CLI on the host server.</p>
+      <div class="flex justify-end">
+        <button type="button" onclick="openResetModal(false)" class="cta-btn px-4 py-2 text-xs font-semibold cursor-pointer">Got it</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast-pill fixed bottom-6 left-1/2 z-50 px-5 py-2.5 rounded-full text-xs font-semibold text-white shadow-lg" style="background:#231914;"></div>
+
+  <script>
+    let serverUrl = 'http://homespace.local:8080';
+
+    function setMode(mode) {
+      const isSI = mode === 'signin';
+      document.getElementById('mode-switch').classList.toggle('is-signup', !isSI);
+      document.getElementById('tab-signin').style.color = isSI ? '#EA580C' : '#8A6853';
+      document.getElementById('tab-signup').style.color = !isSI ? '#EA580C' : '#8A6853';
+      document.getElementById('tab-signin').style.fontWeight = isSI ? '700' : '600';
+      document.getElementById('tab-signup').style.fontWeight = !isSI ? '700' : '600';
+      document.getElementById('auth-heading').textContent = isSI ? 'Welcome back' : 'Create account';
+      document.getElementById('auth-sub').textContent = isSI ? 'Sign in to continue to HomeSpace.' : 'Start with a simple personal account.';
+      document.getElementById('form-signin').classList.toggle('hidden', !isSI);
+      document.getElementById('form-signup').classList.toggle('hidden', isSI);
+    }
+
+    function checkCaps(e) {
+      const on = e.getModifierState && e.getModifierState('CapsLock');
+      document.getElementById('caps-hint').classList.toggle('hidden', !on);
+    }
+
+    function togglePass(id, eyeId) {
+      const inp = document.getElementById(id), eye = document.getElementById(eyeId);
+      const show = inp.type === 'text';
+      inp.type = show ? 'password' : 'text';
+      eye.innerHTML = show
+        ? '<path d="M2 12s3.5-6.5 10-6.5S22 12 22 12s-3.5 6.5-10 6.5S2 12 2 12Z"/><circle cx="12" cy="12" r="2.8"/>'
+        : '<path d="M3 3l18 18"/><path d="M10.6 10.6a2.8 2.8 0 0 0 3.8 3.8"/><path d="M9.9 5.2A10 10 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-3.2 4.2"/><path d="M6.2 6.6A17 17 0 0 0 2 12s3.5 7 10 7a10 10 0 0 0 4.2-.9"/>';
+    }
+
+    function openServerModal(open) {
+      document.getElementById('server-modal').classList.toggle('hidden', !open);
+      document.getElementById('ping-status').classList.add('hidden');
+      if (open) document.getElementById('srv-input').value = serverUrl;
+    }
+    function openResetModal(open) { document.getElementById('reset-modal').classList.toggle('hidden', !open); }
+
+    function pingServer() {
+      const raw = document.getElementById('srv-input').value.trim();
+      const box = document.getElementById('ping-status');
+      box.classList.remove('hidden');
+      if (!/^https?:\/\/.+/.test(raw)) {
+        box.textContent = 'Start with http:// or https://';
+        box.style.background = '#FEE2E2'; box.style.color = '#991B1B';
+        return;
+      }
+      box.textContent = 'Pinging /api/health...';
+      box.style.background = '#FFF1E6'; box.style.color = '#9A3412';
+      setTimeout(() => {
+        box.textContent = 'Reachable · 18 ms (demo)';
+        box.style.background = '#DCFCE7'; box.style.color = '#166534';
+      }, 600);
+    }
+
+    function saveServer() {
+      const raw = document.getElementById('srv-input').value.trim();
+      if (!/^https?:\/\/.+/.test(raw)) { toast('Start with http:// or https://'); return; }
+      serverUrl = raw;
+      openServerModal(false);
+      toast('Server saved');
+    }
+
+    function submitAuth(e, kind) {
+      e.preventDefault();
+      const isSI = kind === 'signin';
+      const err = document.getElementById(isSI ? 'si-err' : 'su-err');
+      const form = document.getElementById(isSI ? 'form-signin' : 'form-signup');
+      const btn = document.getElementById(isSI ? 'si-btn' : 'su-btn');
+      const name = isSI ? document.getElementById('si-user').value.trim() : document.getElementById('su-name').value.trim();
+      const email = isSI ? 'ok' : document.getElementById('su-email').value.trim();
+      const pass = document.getElementById(isSI ? 'si-pass' : 'su-pass').value;
+
+      if (!name || !email || !pass) {
+        err.textContent = 'Please fill all fields.';
+        err.classList.remove('hidden');
+        form.classList.remove('shake'); void form.offsetWidth; form.classList.add('shake');
+        return;
+      }
+      err.classList.add('hidden');
+      btn.disabled = true;
+      btn.innerHTML = '<span class="spinner"></span>';
+
+      setTimeout(() => {
+        btn.classList.add('success');
+        btn.innerHTML = `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline class="check-path" points="20 6 9 17 4 12"/></svg><span>${isSI ? `Welcome, ${name}!` : 'Account created!'}</span>`;
+        toast(isSI ? 'Signed in' : 'Signed up — create/join home in Settings');
+        setTimeout(() => {
+          btn.classList.remove('success'); btn.disabled = false;
+          btn.innerHTML = `<span>${isSI ? 'Sign In' : 'Create Account'}</span>`;
+        }, 2000);
+      }, 800);
+    }
+
+    function toast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(window._t);
+      window._t = setTimeout(() => el.classList.remove('show'), 2300);
+    }
+  </script>
+</body>
+</html>
