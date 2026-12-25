@@ -530,12 +530,11 @@
       setTimeout(() => {
         btn.classList.add('success');
         btn.innerHTML = `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline class="check-path" points="20 6 9 17 4 12"/></svg><span>${isSI ? `Welcome, ${name}!` : 'Account created!'}</span>`;
-        toast(isSI ? 'Signed in' : 'Signed up — create/join home in Settings');
+        toast(isSI ? 'Opening HomeSpace...' : 'Account created — set up your home');
         setTimeout(() => {
-          btn.classList.remove('success'); btn.disabled = false;
-          btn.innerHTML = `<span>${isSI ? 'Sign In' : 'Create Account'}</span>`;
-        }, 2000);
-      }, 800);
+          window.location.href = isSI ? 'home.html' : 'home.html?new=1';
+        }, 700);
+      }, 750);
     }
 
     function toast(msg) {

@@ -1,0 +1,1488 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HomeSpace — Home</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0; min-height: 100%;
+      background: #FFF9F3;
+      color: #231914;
+      font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    }
+
+    /* Fullscreen silky wave backdrop canvas (zero dots, zero harsh lines) */
+    #silk-bg {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes modalPop {
+      from { opacity: 0; transform: scale(0.95) translateY(6px); }
+      to   { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    .enter { opacity: 0; animation: fadeUp 420ms cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+    .d1 { animation-delay: 60ms; }
+    .d2 { animation-delay: 120ms; }
+    .modal-pop { animation: modalPop 240ms cubic-bezier(0.34, 1.56, 0.64, 1) forwards; }
+
+    /* Shell */
+    .shell {
+      position: relative;
+      z-index: 1;
+      display: grid;
+      grid-template-columns: 256px 1fr;
+      min-height: 100vh;
+    }
+    .sidebar {
+      background: rgba(255, 255, 255, 0.72);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      display: flex;
+      flex-direction: column;
+      padding: 26px 16px 20px;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      z-index: 40;
+      box-shadow: 12px 0 40px -28px rgba(234, 88, 12, 0.22);
+      transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .mobile-menu-btn { display: none; }
+    .sidebar-scrim { display: none; }
+
+    @media (max-width: 820px) {
+      .shell { grid-template-columns: 1fr; }
+      .sidebar {
+        position: fixed; left: 0; top: 0; bottom: 0; width: 264px;
+        background: rgba(255, 255, 255, 0.94);
+        transform: translateX(-100%);
+        box-shadow: 0 24px 60px -16px rgba(35, 25, 20, 0.25);
+      }
+      .sidebar.open { transform: translateX(0); }
+      .sidebar-scrim.open {
+        display: block; position: fixed; inset: 0;
+        background: rgba(35, 25, 20, 0.22);
+        z-index: 35;
+      }
+      .mobile-menu-btn { display: inline-flex; }
+    }
+
+    /* Borderless sleek household switcher */
+    .house-pill {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      width: 100%; padding: 10px 13px; border-radius: 13px;
+      background: rgba(255, 241, 230, 0.78);
+      border: none; cursor: pointer;
+      transition: background 180ms ease;
+    }
+    .house-pill:hover { background: #FFF1E6; }
+
+    /* Sliding active nav wash (borderless!) */
+    .nav-wrap { position: relative; }
+    .nav-indicator {
+      position: absolute; left: 0; top: 0; width: 100%; height: 42px;
+      border-radius: 13px;
+      background: #FFF1E6;
+      transition: transform 300ms cubic-bezier(0.34, 1.4, 0.64, 1);
+      pointer-events: none; z-index: 0;
+    }
+    .nav-link {
+      position: relative; z-index: 1;
+      display: flex; align-items: center; gap: 11px;
+      width: 100%; height: 42px; padding: 0 12px; border-radius: 13px;
+      font-size: 13.5px; font-weight: 500;
+      color: #7A5A46;
+      transition: color 160ms ease, background 160ms ease;
+      cursor: pointer; text-align: left;
+    }
+    .nav-link:not(.active):hover { background: rgba(255, 241, 230, 0.5); color: #231914; }
+    .nav-link.active { color: #EA580C; font-weight: 600; }
+    .nav-icon {
+      width: 26px; height: 26px; border-radius: 9px;
+      display: inline-flex; align-items: center; justify-content: center;
+      color: currentColor; flex-shrink: 0;
+      transition: background 180ms ease, color 180ms ease;
+    }
+    .nav-link.active .nav-icon {
+      background: linear-gradient(135deg, #FF9347 0%, #EA580C 100%);
+      color: #FFFFFF;
+    }
+
+    .profile-row {
+      display: flex; align-items: center; gap: 10px;
+      padding: 8px 10px; border-radius: 12px;
+      transition: background 160ms ease;
+    }
+    .profile-row:hover { background: rgba(255, 241, 230, 0.55); }
+
+    /* Frosted elevated glass cards (no borders!) */
+    .glass-card {
+      background: rgba(255, 255, 255, 0.8);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border-radius: 22px;
+      box-shadow: 0 16px 40px -24px rgba(234, 88, 12, 0.2), 0 2px 10px rgba(35, 25, 20, 0.035);
+      transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
+                  background 180ms ease,
+                  box-shadow 220ms ease;
+    }
+    .glass-lift:hover {
+      background: rgba(255, 255, 255, 0.92);
+      transform: translateY(-2px);
+      box-shadow: 0 22px 44px -24px rgba(234, 88, 12, 0.28), 0 3px 12px rgba(35, 25, 20, 0.045);
+    }
+
+    .cta-btn {
+      background: linear-gradient(135deg, #FF8338 0%, #EA580C 100%);
+      color: #FFFFFF; border-radius: 12px;
+      box-shadow: 0 10px 22px -10px rgba(234, 88, 12, 0.55);
+      transition: transform 160ms ease, filter 160ms ease;
+    }
+    .cta-btn:hover { filter: brightness(1.04); transform: translateY(-1px); }
+    .cta-btn:active { transform: scale(0.97); }
+
+    .input-warm {
+      width: 100%; background: #FFFBF7; border: 1.5px solid #F2D8C2;
+      border-radius: 12px; padding: 10px 14px; font-size: 14px; color: #231914;
+      transition: border-color 160ms ease, box-shadow 160ms ease;
+    }
+    .input-warm:focus {
+      outline: none; background: #FFFFFF; border-color: #F97316;
+      box-shadow: 0 0 0 4px rgba(249, 115, 22, 0.14);
+    }
+
+    .type-pill {
+      border: 1.5px solid #F2D8C2; background: #FFFBF7; color: #7A5A46;
+      transition: all 160ms ease;
+    }
+    .type-pill.active {
+      border-color: #F97316; background: #FFF1E6; color: #EA580C; font-weight: 700;
+    }
+
+    .toast-pill {
+      transition: transform 260ms cubic-bezier(0.34, 1.56, 0.64, 1), opacity 200ms ease;
+      transform: translate(-50%, 16px) scale(0.96);
+      opacity: 0; pointer-events: none;
+    }
+    .toast-pill.show { transform: translate(-50%, 0) scale(1); opacity: 1; }
+
+    /* Quick floating assistant dock & voice bars */
+    @keyframes voiceBar {
+      0%, 100% { transform: scaleY(0.35); }
+      50%      { transform: scaleY(1); }
+    }
+    .vbar {
+      width: 4px; height: 22px; border-radius: 9999px;
+      background: linear-gradient(180deg, #FF9347, #EA580C);
+      animation: voiceBar 0.85s ease-in-out infinite;
+    }
+    .vbar:nth-child(2) { animation-delay: 0.14s; }
+    .vbar:nth-child(3) { animation-delay: 0.28s; }
+    .vbar:nth-child(4) { animation-delay: 0.42s; }
+    .vbar:nth-child(5) { animation-delay: 0.18s; }
+
+    /* Google-AI-Mode morphing composer & chat stage */
+    .main-flow {
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+    }
+    .composer-card {
+      background: rgba(255, 255, 255, 0.9);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border-radius: 24px;
+      padding: 14px 16px 12px;
+      box-shadow: 0 18px 42px -24px rgba(234, 88, 12, 0.24), 0 2px 10px rgba(35, 25, 20, 0.04);
+      will-change: transform;
+      transition: box-shadow 220ms ease, background 200ms ease;
+    }
+    .composer-card:focus-within {
+      background: #FFFFFF;
+      box-shadow: 0 22px 48px -22px rgba(234, 88, 12, 0.34), 0 0 0 3px rgba(249, 115, 22, 0.14);
+    }
+    /* Greeting sits on top; compact sleek bar sits calmly right under it */
+    #greeting-top { order: 0; margin-bottom: 18px; }
+    #composer-wrap {
+      order: 1;
+      margin-bottom: 24px;
+      position: relative;
+      z-index: 30;
+    }
+    #home-content, #empty-home, #ai-content {
+      order: 2;
+    }
+    #live-chat-stage {
+      order: 1;
+      display: none;
+      flex: 1;
+      flex-direction: column;
+      min-height: 0;
+      margin-bottom: 14px;
+    }
+
+    /* Compact single-line pill at rest on Home */
+    body:not(.chat-mode) .composer-card {
+      border-radius: 9999px;
+      padding: 8px 10px 8px 14px;
+      display: flex;
+      flex-direction: row;
+      align-items: center;
+      gap: 8px;
+    }
+    body:not(.chat-mode) .composer-card > * { margin-top: 0 !important; }
+    body:not(.chat-mode) #inline-ai-input {
+      flex: 1;
+      height: 36px;
+      padding: 7px 4px;
+      font-size: 14px;
+      overflow: hidden;
+      white-space: nowrap;
+    }
+    body:not(.chat-mode) .composer-actions {
+      display: contents;
+    }
+    body:not(.chat-mode) .composer-left { order: -1; }
+
+    /* Attach popover opens down on Home, up in docked Chat Mode */
+    body:not(.chat-mode) #plus-menu { top: calc(100% + 8px); bottom: auto; }
+    body.chat-mode #plus-menu { bottom: calc(100% + 8px); top: auto; }
+
+    body.chat-mode #greeting-top { display: none; }
+    body.chat-mode #composer-wrap {
+      order: 3;
+      margin-top: auto;
+      margin-bottom: 0;
+      position: sticky;
+      bottom: 20px;
+      z-index: 20;
+    }
+    body.chat-mode #home-content,
+    body.chat-mode #empty-home,
+    body.chat-mode #ai-content {
+      display: none !important;
+    }
+    body.chat-mode #live-chat-stage {
+      display: flex;
+      animation: fadeUp 380ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Smooth animated warm silk waves backdrop -->
+  <canvas id="silk-bg" aria-hidden="true"></canvas>
+
+  <div class="shell">
+    <div id="scrim" class="sidebar-scrim" onclick="toggleSidebar(false)"></div>
+
+    <!-- ================= SLEEK FROSTED SIDEBAR ================= -->
+    <aside id="sidebar" class="sidebar">
+      <div class="flex items-center gap-2.5 px-2 mb-7">
+        <div class="w-9 h-9 rounded-xl flex items-center justify-center text-white shrink-0"
+             style="background: linear-gradient(135deg, #FF9347 0%, #EA580C 100%); box-shadow: 0 6px 14px -6px rgba(234,88,12,0.5);">
+          <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 10.5 12 3l9 7.5" /><path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5" />
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <div class="font-bold text-lg leading-tight tracking-tight">HomeSpace</div>
+        </div>
+      </div>
+
+      <!-- Active Home Heading (becomes sleek custom dropdown ONLY when 2+ homes exist) -->
+      <div class="relative px-2.5 mb-6" id="home-menu-wrap">
+        <div class="text-xs font-bold uppercase tracking-widest mb-1" style="color:#B08D76;">Current Home</div>
+        <button id="home-trigger" type="button" onclick="toggleHomeMenu()" disabled
+                class="w-full flex items-center justify-between gap-2 text-left rounded-xl py-1 -mx-2 px-2 transition"
+                style="cursor:default;">
+          <span id="sidebar-home" class="text-sm font-bold truncate" style="color:#231914;">Our Family Home</span>
+          <svg id="home-chevron" class="hidden w-4 h-4 shrink-0 transition-transform duration-200" style="color:#EA580C;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+        </button>
+
+        <!-- Custom Sleek Popover (NO native OS blue select!) -->
+        <div id="home-popover" class="hidden modal-pop absolute left-1 right-1 top-full mt-1.5 z-50 rounded-2xl bg-white p-1.5 space-y-0.5"
+             style="box-shadow: 0 18px 40px -14px rgba(35, 25, 20, 0.2), 0 2px 8px rgba(234, 88, 12, 0.08);">
+        </div>
+      </div>
+
+      <div class="px-3 mb-2 text-xs font-bold uppercase tracking-widest" style="color:#B08D76;">Care &amp; Space</div>
+
+      <!-- Priority-ordered navigation: Medical History FIRST -->
+      <nav class="nav-wrap space-y-1 flex-1" id="nav-list">
+        <div id="nav-indicator" class="nav-indicator"></div>
+        <button id="nav-home" class="nav-link active" onclick="selectNav(this, 'Home')">
+          <span class="nav-icon"><svg class="w-[15px] h-[15px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5"/></svg></span>
+          <span>Home</span>
+        </button>
+        <button id="nav-health" class="nav-link" onclick="selectNav(this, 'Health History')">
+          <span class="nav-icon"><svg class="w-[15px] h-[15px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M19.5 12.6 12 20l-7.5-7.4a5 5 0 0 1 7.1-7.1l.4.4.4-.4a5 5 0 0 1 7.1 7.1Z"/></svg></span>
+          <span>Health History</span>
+        </button>
+        <button id="nav-medicines" class="nav-link" onclick="selectNav(this, 'Medicines')">
+          <span class="nav-icon"><svg class="w-[15px] h-[15px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="m10.5 20.5 10-10a4.95 4.95 0 1 0-7-7l-10 10a4.95 4.95 0 1 0 7 7Z"/><line x1="8.5" y1="8.5" x2="15.5" y2="15.5"/></svg></span>
+          <span>Medicines</span>
+        </button>
+        <button id="nav-expenses" class="nav-link" onclick="selectNav(this, 'Expenses')">
+          <span class="nav-icon"><svg class="w-[15px] h-[15px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></span>
+          <span>Expenses</span>
+        </button>
+        <button id="nav-income" class="hidden nav-link" onclick="selectNav(this, 'Income &amp; Rent')">
+          <span class="nav-icon"><svg class="w-[15px] h-[15px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg></span>
+          <span>Income</span>
+        </button>
+        <button id="nav-graph" class="hidden nav-link" onclick="selectNav(this, 'Family Graph')">
+          <span class="nav-icon"><svg class="w-[15px] h-[15px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="5" r="2.5"/><circle cx="5" cy="19" r="2.5"/><circle cx="19" cy="19" r="2.5"/><path d="M10.8 7.2 6.2 16.8M13.2 7.2l4.6 9.6"/></svg></span>
+          <span>Family Graph</span>
+        </button>
+        <button id="nav-vault" class="hidden nav-link" onclick="selectNav(this, 'Private Vault')">
+          <span class="nav-icon"><svg class="w-[15px] h-[15px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span>
+          <span>Private Vault</span>
+        </button>
+        <button id="nav-ai" class="nav-link" onclick="selectNav(this, 'AI Assistant')">
+          <span class="nav-icon"><svg class="w-[15px] h-[15px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></span>
+          <span class="flex-1">AI Assistant</span>
+          <span id="ai-nav-badge" class="px-2 py-0.5 rounded-full text-xs font-bold" style="background:#FFF1E6; color:#EA580C;">2</span>
+        </button>
+        <button id="nav-notif" class="nav-link" onclick="selectNav(this, 'Notifications')">
+          <span class="nav-icon"><svg class="w-[15px] h-[15px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg></span>
+          <span class="flex-1">Notifications</span>
+          <span id="notif-nav-badge" class="px-2 py-0.5 rounded-full text-xs font-bold" style="background:#FFF1E6; color:#EA580C;">3</span>
+        </button>
+      </nav>
+
+      <!-- Bottom: Settings + Member -->
+      <div class="pt-3 space-y-2">
+        <button class="nav-link" onclick="openSettings(true)">
+          <span class="nav-icon"><svg class="w-[15px] h-[15px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3"/>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+          </svg></span>
+          <span>Settings</span>
+        </button>
+
+        <div class="profile-row">
+          <div class="w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold shrink-0 text-white"
+               style="background: linear-gradient(135deg, #FF9347 0%, #EA580C 100%);">M</div>
+          <div class="min-w-0">
+            <div class="text-xs font-bold truncate" style="color:#231914;">Mathavan</div>
+            <div class="text-xs truncate" style="color:#9A7660;">Admin</div>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- ================= MAIN CANVAS (MEDICAL PRIORITY) ================= -->
+    <main class="main-flow px-6 sm:px-10 lg:px-14 py-8 sm:py-10 max-w-4xl w-full">
+
+      <button onclick="toggleSidebar(true)" aria-label="Open menu"
+              class="mobile-menu-btn items-center gap-2 mb-5 px-3.5 py-2 rounded-xl text-xs font-semibold cursor-pointer glass-card self-start">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/></svg>
+        Menu
+      </button>
+
+      <!-- Greeting sits cleanly on top on Home -->
+      <header id="greeting-top" class="enter">
+        <p class="text-xs font-medium uppercase tracking-widest" style="color:#9A7660;">Friday, Dec 25</p>
+        <h1 class="text-3xl font-bold tracking-tight mt-1">Good morning, Mathavan</h1>
+      </header>
+
+      <!-- ================= LIVE MORPHING CHAT STAGE (appears smoothly on submit) ================= -->
+      <section id="live-chat-stage" class="gap-4">
+        <div class="flex items-center justify-between gap-2 pb-1">
+          <button type="button" onclick="exitChatMode()"
+                  class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold cursor-pointer glass-card transition hover:brightness-95"
+                  style="color:#523B2D;">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+            Back to Home
+          </button>
+          <button type="button" onclick="openPendingFromChat()"
+                  class="text-xs font-semibold hover:underline cursor-pointer" style="color:#EA580C;">
+            Pending Drafts <span id="live-chat-draft-count">(2)</span> →
+          </button>
+        </div>
+
+        <div id="live-chat-thread" class="flex-1 overflow-y-auto space-y-3.5 pr-1 pb-4" style="max-height: calc(100vh - 250px);"></div>
+      </section>
+
+      <!-- ================= GOOGLE-AI-MODE UNIFIED COMPOSER (Chat + Voice + Camera + Multi-File!) ================= -->
+      <div id="composer-wrap" class="space-y-2">
+        <!-- Hidden filtered inputs wired to Camera, Photos, and Files/PDFs -->
+        <input id="scan-camera" type="file" accept="image/*" capture="environment" onchange="addScanFiles(event)" class="hidden" />
+        <input id="scan-photos" type="file" accept="image/*" multiple onchange="addScanFiles(event)" class="hidden" />
+        <input id="scan-docs" type="file" accept=".pdf,.doc,.docx,.txt,.csv" multiple onchange="addScanFiles(event)" class="hidden" />
+
+        <!-- Inline attached files + Member chips (hidden until a file is attached!) -->
+        <div id="attach-tray" class="hidden glass-card p-3 space-y-2.5">
+          <div class="flex items-center justify-between text-xs">
+            <span id="scan-count" class="font-semibold" style="color:#7A5A46;">0 files attached</span>
+            <button type="button" onclick="clearScanFiles()" class="hover:underline cursor-pointer" style="color:#EA580C;">Clear</button>
+          </div>
+          <div id="scan-thumbs" class="flex flex-wrap gap-2 max-h-24 overflow-y-auto"></div>
+          <div class="flex flex-wrap items-center gap-1.5 pt-0.5">
+            <span class="text-xs font-medium mr-1" style="color:#9A7660;">For:</span>
+            <button type="button" onclick="pickScanMember(this, 'Auto-detect')" class="type-pill active px-2.5 py-0.5 rounded-full text-xs cursor-pointer">Auto-detect</button>
+            <button type="button" onclick="pickScanMember(this, 'Dad')" class="type-pill px-2.5 py-0.5 rounded-full text-xs cursor-pointer">Dad</button>
+            <button type="button" onclick="pickScanMember(this, 'Mom')" class="type-pill px-2.5 py-0.5 rounded-full text-xs cursor-pointer">Mom</button>
+            <button type="button" onclick="pickScanMember(this, 'Mathavan')" class="type-pill px-2.5 py-0.5 rounded-full text-xs cursor-pointer">Mathavan</button>
+          </div>
+        </div>
+
+        <form id="composer-card" onsubmit="submitComposer(event)" class="composer-card space-y-3">
+          <textarea id="inline-ai-input" rows="2"
+                    onkeydown="handleComposerKey(event)"
+                    placeholder="Ask HomeSpace or add a bill..."
+                    class="w-full bg-transparent text-[15px] leading-relaxed resize-none focus:outline-none px-1"
+                    style="color:#231914;"></textarea>
+
+          <!-- Action strip (single compact row on Home, expands in Chat Mode!) -->
+          <div class="composer-actions flex items-center justify-between gap-2">
+            <div class="composer-left relative flex items-center gap-1" id="plus-menu-wrap">
+              <button type="button" onclick="togglePlusMenu()" aria-label="Attach photos or files" title="Add Photos or Files"
+                      class="w-8 h-8 rounded-full flex items-center justify-center cursor-pointer transition hover:bg-[#FFF1E6]"
+                      style="color:#7A5A46;">
+                <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+              </button>
+
+              <!-- Tiny clean attach menu: Photos vs Files/PDFs -->
+              <div id="plus-menu" class="hidden modal-pop absolute left-0 bottom-full mb-2 w-44 rounded-2xl bg-white p-1.5 z-40 space-y-0.5"
+                   style="box-shadow: 0 18px 40px -14px rgba(35,25,20,0.22), 0 2px 8px rgba(234,88,12,0.08);">
+                <button type="button" onclick="pickAttach('scan-photos')"
+                        class="w-full px-3 py-2 rounded-xl text-left text-xs font-semibold flex items-center gap-2.5 cursor-pointer transition hover:bg-[#FFF1E6]"
+                        style="color:#231914;">
+                  <svg class="w-4 h-4 shrink-0" style="color:#EA580C;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>
+                  <span>Photos</span>
+                </button>
+                <button type="button" onclick="pickAttach('scan-docs')"
+                        class="w-full px-3 py-2 rounded-xl text-left text-xs font-semibold flex items-center gap-2.5 cursor-pointer transition hover:bg-[#FFF1E6]"
+                        style="color:#231914;">
+                  <svg class="w-4 h-4 shrink-0" style="color:#EA580C;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+                  <span>Files / PDFs</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-1">
+              <button type="button" onclick="openLiveCamera()" aria-label="Take photo" title="Take photo (bill / prescription)"
+                      class="w-9 h-9 rounded-full flex items-center justify-center shrink-0 cursor-pointer transition hover:bg-[#FFF1E6]"
+                      style="color:#7A5A46;">
+                <svg class="w-[17px] h-[17px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+              </button>
+              <button type="button" onclick="toggleInlineVoice()" aria-label="Voice assistant" title="Live Voice"
+                      id="inline-mic-btn"
+                      class="w-9 h-9 rounded-full flex items-center justify-center shrink-0 cursor-pointer transition hover:bg-[#FFF1E6]"
+                      style="color:#7A5A46;">
+                <svg class="w-[17px] h-[17px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg>
+              </button>
+              <button type="submit" aria-label="Send"
+                      class="cta-btn w-9 h-9 rounded-full flex items-center justify-center shrink-0 cursor-pointer"
+                      style="border-radius:9999px;">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+              </button>
+            </div>
+          </div>
+        </form>
+
+        <!-- Expandable inline voice listening strip -->
+        <div id="inline-voice-strip" class="hidden glass-card px-4 py-3 flex items-center justify-between gap-3">
+          <div class="flex items-center gap-3 min-w-0">
+            <div class="flex items-center gap-1 h-5 shrink-0">
+              <span class="vbar" style="height:16px;"></span><span class="vbar" style="height:16px;"></span><span class="vbar" style="height:16px;"></span><span class="vbar" style="height:16px;"></span>
+            </div>
+            <span class="text-xs font-medium truncate" style="color:#7A5A46;">Listening... speak a bill, visit, or question</span>
+          </div>
+          <button type="button" onclick="stopInlineVoice()" class="px-3.5 py-1.5 rounded-full text-xs font-semibold cursor-pointer shrink-0 text-white" style="background:#EA580C;">Stop &amp; Send</button>
+        </div>
+      </div>
+
+      <!-- EMPTY STATE (post Sign-Up) -->
+      <section id="empty-home" class="hidden enter glass-card p-10 text-center max-w-md mx-auto mt-14 space-y-4">
+        <div class="w-12 h-12 rounded-2xl mx-auto flex items-center justify-center" style="background:#FFF1E6; color:#EA580C;">
+          <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5"/></svg>
+        </div>
+        <div>
+          <h1 class="text-xl font-bold">Welcome to HomeSpace</h1>
+          <p class="text-sm mt-1" style="color:#8A6853;">Create a home or join one with an invite code.</p>
+        </div>
+        <div class="flex justify-center gap-2.5 pt-2">
+          <button onclick="openSettings(true, 'create')" class="cta-btn px-5 py-2.5 text-sm font-semibold cursor-pointer">Create Home</button>
+          <button onclick="openSettings(true, 'join')" class="px-5 py-2.5 rounded-xl text-sm font-semibold cursor-pointer" style="background:#FFF1E6; color:#EA580C;">Join Home</button>
+        </div>
+      </section>
+
+      <!-- HOME VIEW (Family Health History FIRST) -->
+      <div id="home-content" class="space-y-6">
+
+        <!-- 3 Priority Metrics (each linked to its module toggle!) -->
+        <section id="metrics-row" class="enter d1 grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div id="card-metric-health" class="glass-card glass-lift p-5">
+            <div class="text-xs font-medium" style="color:#9A7660;">Active Conditions</div>
+            <div class="text-2xl font-bold mt-2 tracking-tight">3</div>
+            <div class="text-xs mt-2.5" style="color:#8A6853;">Dad (2) · Mom (1)</div>
+          </div>
+
+          <div id="card-metric-medicines" class="glass-card glass-lift p-5">
+            <div class="text-xs font-medium" style="color:#9A7660;">Medicines Today</div>
+            <div id="stat-doses" class="text-2xl font-bold mt-2 tracking-tight">1 / 3</div>
+            <div class="text-xs mt-2.5" style="color:#8A6853;">Next due · 1:00 PM</div>
+          </div>
+
+          <div id="card-metric-expenses" class="glass-card glass-lift p-5">
+            <div class="text-xs font-medium" style="color:#9A7660;">Hospital &amp; Home Spend</div>
+            <div class="text-2xl font-bold mt-2 tracking-tight">₹4,920</div>
+            <div class="w-full h-1.5 rounded-full mt-3 overflow-hidden" style="background:#FFF1E6;">
+              <div class="h-full rounded-full" style="width:41%; background:linear-gradient(90deg,#FFA057,#EA580C);"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 2 Primary Panels: Family Medical History + Today's Medicines -->
+        <section class="enter d2 grid md:grid-cols-12 gap-5">
+          <!-- Left (7 cols): Family Health History & Visits -->
+          <div id="card-panel-health" class="md:col-span-7 glass-card p-6 space-y-4">
+            <div class="flex items-center justify-between">
+              <h2 class="text-sm font-bold">Family Health History</h2>
+              <span class="text-xs font-semibold" style="color:#EA580C;">Next visit Dec 28</span>
+            </div>
+
+            <div class="space-y-3">
+              <div class="p-4 rounded-2xl" style="background:rgba(255,248,242,0.85);">
+                <div class="flex items-center justify-between gap-2">
+                  <div class="text-sm font-bold">Dad</div>
+                  <span class="text-xs px-2.5 py-0.5 rounded-full font-semibold" style="background:#FFFFFF; color:#EA580C;">Chronic · Hereditary</span>
+                </div>
+                <div class="text-xs mt-1.5 leading-relaxed" style="color:#7A5A46;">Hypertension (BP) · Type 2 Diabetes</div>
+                <div class="text-xs mt-1" style="color:#9A7660;">Last visit: City Heart Clinic · Dec 20</div>
+              </div>
+
+              <div class="p-4 rounded-2xl" style="background:rgba(255,248,242,0.85);">
+                <div class="flex items-center justify-between gap-2">
+                  <div class="text-sm font-bold">Mom</div>
+                  <span class="text-xs px-2.5 py-0.5 rounded-full font-semibold" style="background:#FFFFFF; color:#8A6853;">Active</span>
+                </div>
+                <div class="text-xs mt-1.5 leading-relaxed" style="color:#7A5A46;">Vitamin D Deficiency</div>
+                <div class="text-xs mt-1" style="color:#9A7660;">Last lab: Metropolis Labs · Dec 18</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right (5 cols): Today's Medicines -->
+          <div id="card-panel-medicines" class="md:col-span-5 glass-card p-6 space-y-4">
+            <div class="flex items-center justify-between">
+              <h2 class="text-sm font-bold">Today's Medicines</h2>
+              <span class="text-xs" style="color:#9A7660;">Tap to check</span>
+            </div>
+            <div id="dose-list" class="space-y-2"></div>
+          </div>
+        </section>
+      </div>
+
+      <!-- ================= AI ASSISTANT VIEW (Pending / Completed / Chat) ================= -->
+      <div id="ai-content" class="hidden space-y-6">
+        <header class="enter flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <p class="text-xs font-medium uppercase tracking-widest" style="color:#9A7660;">Human-in-the-loop</p>
+            <h1 class="text-3xl font-bold tracking-tight mt-1">AI Assistant</h1>
+          </div>
+          <div class="flex items-center gap-2">
+            <button onclick="openUnifiedChat()" class="cta-btn px-4 py-2.5 text-xs font-semibold cursor-pointer inline-flex items-center gap-2">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+              <span>Open Chat</span>
+            </button>
+          </div>
+        </header>
+
+        <!-- Clean 2-tab switch (Pending / Completed — Chat uses the single unified morph view!) -->
+        <div class="inline-flex p-1 rounded-2xl gap-1" style="background:rgba(255,241,230,0.9);">
+          <button id="aitab-pending" onclick="setAiTab('pending')" class="px-4 py-2 rounded-xl text-xs font-bold cursor-pointer bg-white transition" style="color:#EA580C;">
+            Pending Drafts <span id="aitab-pending-count" class="ml-1 opacity-80">(2)</span>
+          </button>
+          <button id="aitab-completed" onclick="setAiTab('completed')" class="px-4 py-2 rounded-xl text-xs font-semibold cursor-pointer transition" style="color:#7A5A46;">
+            Completed by AI <span id="aitab-done-count" class="ml-1 opacity-75">(2)</span>
+          </button>
+        </div>
+
+        <!-- TAB 1: Pending Drafts -->
+        <section id="aipane-pending" class="enter space-y-3"></section>
+
+        <!-- TAB 2: Completed by AI -->
+        <section id="aipane-completed" class="hidden enter space-y-3"></section>
+      </div>
+
+      <!-- ================= NOTIFICATIONS VIEW (AI replies, background scans & reminders) ================= -->
+      <div id="notif-content" class="hidden space-y-6">
+        <header class="enter flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <p class="text-xs font-medium uppercase tracking-widest" style="color:#9A7660;">Inbox &amp; Alerts</p>
+            <h1 class="text-3xl font-bold tracking-tight mt-1">Notifications</h1>
+          </div>
+          <button type="button" onclick="markAllNotifsRead()" class="px-4 py-2 rounded-xl text-xs font-semibold cursor-pointer glass-card transition hover:brightness-95" style="color:#EA580C;">
+            Mark all read
+          </button>
+        </header>
+
+        <section id="notif-list" class="enter space-y-3"></section>
+      </div>
+    </main>
+  </div>
+
+  <!-- ================= LIVE CAMERA MODAL (works on desktop AND mobile!) ================= -->
+  <div id="camera-modal" class="hidden fixed inset-0 bg-black/45 backdrop-blur-sm flex items-center justify-center p-4 z-50">
+    <div class="modal-pop w-full max-w-md rounded-3xl bg-white p-5 space-y-4 shadow-2xl">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold">Capture Photo</h3>
+        <button type="button" onclick="closeLiveCamera()" class="w-8 h-8 rounded-full flex items-center justify-center cursor-pointer" style="background:#FFF1E6; color:#9A3412;">✕</button>
+      </div>
+      <div class="rounded-2xl overflow-hidden bg-black aspect-[4/3] flex items-center justify-center">
+        <video id="camera-video" autoplay playsinline muted class="w-full h-full object-cover"></video>
+      </div>
+      <canvas id="camera-canvas" class="hidden"></canvas>
+      <div class="flex items-center justify-between gap-2">
+        <button type="button" onclick="fallbackCameraPicker()" class="px-3.5 py-2 rounded-xl text-xs font-semibold cursor-pointer" style="background:#FFF1E6; color:#9A3412;">Choose file instead</button>
+        <button type="button" onclick="captureCameraShot()" class="cta-btn px-5 py-2.5 text-xs font-semibold cursor-pointer">Take Shot</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= SETTINGS MODAL ================= -->
+  <div id="settings-modal" class="hidden fixed inset-0 bg-black/28 backdrop-blur-sm flex items-center justify-center p-4 z-50">
+    <div class="modal-pop w-full max-w-md rounded-3xl bg-white p-6 space-y-5 shadow-2xl">
+      <div class="flex items-center justify-between">
+        <h3 class="text-lg font-bold">Settings</h3>
+        <button onclick="openSettings(false)" class="w-8 h-8 rounded-full flex items-center justify-center cursor-pointer" style="background:#FFF1E6; color:#9A3412;">✕</button>
+      </div>
+
+      <div class="grid grid-cols-4 gap-1 p-1 rounded-xl" style="background:#FFF1E6;">
+        <button id="stab-create" onclick="setSettingsTab('create')" class="py-1.5 rounded-lg text-xs font-bold cursor-pointer bg-white" style="color:#EA580C;">Create</button>
+        <button id="stab-join" onclick="setSettingsTab('join')" class="py-1.5 rounded-lg text-xs font-semibold cursor-pointer" style="color:#8A6853;">Join</button>
+        <button id="stab-modules" onclick="setSettingsTab('modules')" class="py-1.5 rounded-lg text-xs font-semibold cursor-pointer" style="color:#8A6853;">Modules</button>
+        <button id="stab-account" onclick="setSettingsTab('account')" class="py-1.5 rounded-lg text-xs font-semibold cursor-pointer" style="color:#8A6853;">Account</button>
+      </div>
+
+      <div id="spane-create" class="space-y-3">
+        <div class="grid grid-cols-3 gap-2">
+          <button type="button" onclick="pickType(this)" class="type-pill active py-2 rounded-xl text-xs cursor-pointer">Family</button>
+          <button type="button" onclick="pickType(this)" class="type-pill py-2 rounded-xl text-xs cursor-pointer">Elders'</button>
+          <button type="button" onclick="pickType(this)" class="type-pill py-2 rounded-xl text-xs cursor-pointer">Children's</button>
+        </div>
+        <input id="new-home-name" type="text" placeholder="Household name (e.g. Grace Elders' Home)" class="input-warm" />
+        <button onclick="createHome()" class="cta-btn w-full py-2.5 text-sm font-semibold cursor-pointer">Create &amp; Switch</button>
+      </div>
+
+      <div id="spane-join" class="hidden space-y-3">
+        <input id="join-code" type="text" placeholder="Invite code (e.g. HS-4829)" class="input-warm uppercase tracking-widest" />
+        <button onclick="joinHome()" class="cta-btn w-full py-2.5 text-sm font-semibold cursor-pointer">Join Household</button>
+      </div>
+
+      <div id="spane-modules" class="hidden space-y-2 max-h-[300px] overflow-y-auto pr-1">
+        <p class="text-xs mb-1" style="color:#8A6853;">Toggle only what this home actually uses — hidden items vanish from the sidebar &amp; Home.</p>
+
+        <label class="p-3 rounded-xl flex items-center justify-between gap-3 cursor-pointer" style="background:#FFFBF7;">
+          <div>
+            <div class="text-sm font-semibold">Health History</div>
+            <div class="text-xs" style="color:#8A6853;">Hospital visits, conditions &amp; reports</div>
+          </div>
+          <input type="checkbox" checked onchange="toggleModule('health', this.checked)" class="w-4 h-4 accent-orange-500 cursor-pointer shrink-0" />
+        </label>
+
+        <label class="p-3 rounded-xl flex items-center justify-between gap-3 cursor-pointer" style="background:#FFFBF7;">
+          <div>
+            <div class="text-sm font-semibold">Medicines</div>
+            <div class="text-xs" style="color:#8A6853;">Prescriptions, uses &amp; dose reminders</div>
+          </div>
+          <input type="checkbox" checked onchange="toggleModule('medicines', this.checked)" class="w-4 h-4 accent-orange-500 cursor-pointer shrink-0" />
+        </label>
+
+        <label class="p-3 rounded-xl flex items-center justify-between gap-3 cursor-pointer" style="background:#FFFBF7;">
+          <div>
+            <div class="text-sm font-semibold">Expenses</div>
+            <div class="text-xs" style="color:#8A6853;">Bills, spending &amp; budgets</div>
+          </div>
+          <input type="checkbox" checked onchange="toggleModule('expenses', this.checked)" class="w-4 h-4 accent-orange-500 cursor-pointer shrink-0" />
+        </label>
+
+        <label class="p-3 rounded-xl flex items-center justify-between gap-3 cursor-pointer" style="background:#FFFBF7;">
+          <div>
+            <div class="text-sm font-semibold">Income, Rent &amp; Side Business</div>
+            <div class="text-xs" style="color:#8A6853;">Tenants, cow/milk logs &amp; small sales</div>
+          </div>
+          <input type="checkbox" onchange="toggleModule('income', this.checked)" class="w-4 h-4 accent-orange-500 cursor-pointer shrink-0" />
+        </label>
+
+        <label class="p-3 rounded-xl flex items-center justify-between gap-3 cursor-pointer" style="background:#FFFBF7;">
+          <div>
+            <div class="text-sm font-semibold">Family &amp; Care Graph</div>
+            <div class="text-xs" style="color:#8A6853;">Relatives, caregivers &amp; hereditary links</div>
+          </div>
+          <input type="checkbox" onchange="toggleModule('graph', this.checked)" class="w-4 h-4 accent-orange-500 cursor-pointer shrink-0" />
+        </label>
+
+        <label class="p-3 rounded-xl flex items-center justify-between gap-3 cursor-pointer" style="background:#FFFBF7;">
+          <div>
+            <div class="text-sm font-semibold">Private Vault &amp; Notes</div>
+            <div class="text-xs" style="color:#8A6853;">Encrypted personal notes &amp; PDFs</div>
+          </div>
+          <input type="checkbox" onchange="toggleModule('vault', this.checked)" class="w-4 h-4 accent-orange-500 cursor-pointer shrink-0" />
+        </label>
+      </div>
+
+      <div id="spane-account" class="hidden space-y-3">
+        <div class="p-3.5 rounded-xl flex items-center justify-between text-sm" style="background:#FFFBF7;">
+          <div>
+            <div class="font-bold">Mathavan</div>
+            <div class="text-xs" style="color:#8A6853;">Signed in · Admin</div>
+          </div>
+          <a href="login.html" class="px-3 py-1.5 rounded-lg text-xs font-semibold" style="background:#FFF1E6; color:#EA580C;">Sign out</a>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold mb-1" style="color:#7A5A46;">Server URL</label>
+          <input type="text" value="http://homespace.local:8080" class="input-warm" />
+        </div>
+        <button onclick="toggleEmptyPreview()" class="w-full py-2 rounded-xl text-xs font-semibold cursor-pointer" style="background:#FFF8F2; color:#7A5A46;">
+          Preview "No Home Yet" state
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast-pill fixed bottom-6 left-1/2 z-50 px-5 py-2.5 rounded-full text-xs font-semibold text-white shadow-lg" style="background:#231914;"></div>
+
+  <script>
+    // ---------- COOL SILKY SUNLIT WAVE BACKDROP (CANVAS, ZERO DOTS/LINES) ----------
+    (function initSilkWaves() {
+      const cv = document.getElementById('silk-bg');
+      const ctx = cv.getContext('2d');
+      const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      let w = 0, h = 0, t = 0;
+
+      function resize() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        w = window.innerWidth;
+        h = window.innerHeight;
+        cv.width = w * dpr;
+        cv.height = h * dpr;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+      window.addEventListener('resize', resize);
+      resize();
+
+      const ribbons = [
+        { yBase: 0.24, amp: 52, freq: 0.0022, speed: 0.55, phase: 0.0, c1: 'rgba(255, 196, 138, 0.34)', c2: 'rgba(255, 243, 228, 0.0)' },
+        { yBase: 0.58, amp: 68, freq: 0.0018, speed: 0.38, phase: 2.1, c1: 'rgba(251, 146, 60, 0.16)',  c2: 'rgba(255, 237, 213, 0.0)' },
+        { yBase: 0.80, amp: 46, freq: 0.0026, speed: 0.48, phase: 4.2, c1: 'rgba(253, 186, 116, 0.28)', c2: 'rgba(255, 249, 243, 0.0)' }
+      ];
+
+      function draw() {
+        // Warm sunlit base gradient
+        const base = ctx.createLinearGradient(0, 0, w, h);
+        base.addColorStop(0, '#FFFBF7');
+        base.addColorStop(0.55, '#FFF5EA');
+        base.addColorStop(1, '#FFEAD4');
+        ctx.fillStyle = base;
+        ctx.fillRect(0, 0, w, h);
+
+        // Smooth flowing translucent silk waves
+        ribbons.forEach(r => {
+          const y0 = h * r.yBase;
+          ctx.beginPath();
+          ctx.moveTo(0, h);
+          const step = Math.max(24, w / 48);
+          for (let x = 0; x <= w + step; x += step) {
+            const y = y0
+              + Math.sin(x * r.freq + t * r.speed + r.phase) * r.amp
+              + Math.cos(x * r.freq * 0.6 - t * r.speed * 0.7) * (r.amp * 0.35);
+            ctx.lineTo(x, y);
+          }
+          ctx.lineTo(w, h);
+          ctx.closePath();
+
+          const grad = ctx.createLinearGradient(0, y0 - r.amp, 0, h);
+          grad.addColorStop(0, r.c1);
+          grad.addColorStop(0.85, r.c2);
+          ctx.fillStyle = grad;
+          ctx.fill();
+        });
+
+        // Soft glowing sunlit top-right corner wash (no sharp edges)
+        const sun = ctx.createRadialGradient(w * 0.86, h * 0.14, 10, w * 0.86, h * 0.14, Math.max(w, h) * 0.42);
+        sun.addColorStop(0, 'rgba(255, 168, 92, 0.24)');
+        sun.addColorStop(1, 'rgba(255, 249, 243, 0)');
+        ctx.fillStyle = sun;
+        ctx.fillRect(0, 0, w, h);
+
+        if (!reduceMotion) {
+          t += 0.012;
+          requestAnimationFrame(draw);
+        }
+      }
+      draw();
+    })();
+
+    // ---------- APP LOGIC ----------
+    let showEmpty = false;
+    const doses = [
+      { id: 1, label: 'Dad · Amlopres 5', time: '8:00 AM', done: true },
+      { id: 2, label: 'Dad · Glycomet 500', time: '1:00 PM', done: false },
+      { id: 3, label: 'Mom · Uprise-D3', time: 'Sun 9 AM', done: false }
+    ];
+
+    function renderDoses() {
+      document.getElementById('dose-list').innerHTML = doses.map(d => `
+        <button onclick="toggleDose(${d.id})" class="w-full py-2.5 px-3 rounded-xl flex items-center gap-3 text-left cursor-pointer transition hover:bg-[#FFF6EE]">
+          <span class="w-5 h-5 rounded-full flex items-center justify-center shrink-0 transition"
+                style="background:${d.done ? '#EA580C' : '#FFF1E6'}; color:#FFFFFF;">
+            ${d.done ? '<svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>' : ''}
+          </span>
+          <span class="flex-1 text-sm ${d.done ? 'line-through opacity-50' : 'font-medium'}">${d.label}</span>
+          <span class="text-xs shrink-0" style="color:#9A7660;">${d.time}</span>
+        </button>
+      `).join('');
+      const done = doses.filter(d => d.done).length;
+      document.getElementById('stat-doses').textContent = `${done} / ${doses.length}`;
+    }
+
+    function toggleDose(id) {
+      const d = doses.find(x => x.id === id);
+      if (d) d.done = !d.done;
+      renderDoses();
+    }
+
+    function moveNavIndicator(el) {
+      const ind = document.getElementById('nav-indicator');
+      if (!ind || !el) return;
+      ind.style.transform = `translateY(${el.offsetTop}px)`;
+    }
+
+    function selectNav(el, name) {
+      if (document.body.classList.contains('chat-mode')) {
+        document.body.classList.remove('chat-mode');
+        const c = document.getElementById('composer-card');
+        if (c) { c.style.transition = ''; c.style.transform = ''; }
+      }
+      document.querySelectorAll('#nav-list .nav-link').forEach(b => b.classList.remove('active'));
+      el.classList.add('active');
+      moveNavIndicator(el);
+      toggleSidebar(false);
+
+      const isAI = name === 'AI Assistant';
+      const isNotif = name === 'Notifications';
+      const hideHomeChrome = isAI || isNotif;
+      document.getElementById('greeting-top').classList.toggle('hidden', hideHomeChrome);
+      document.getElementById('composer-wrap').classList.toggle('hidden', hideHomeChrome);
+      document.getElementById('ai-content').classList.toggle('hidden', !isAI);
+      document.getElementById('notif-content').classList.toggle('hidden', !isNotif);
+      if (isAI) {
+        document.getElementById('home-content').classList.add('hidden');
+        document.getElementById('empty-home').classList.add('hidden');
+        renderAiViews();
+      } else if (isNotif) {
+        document.getElementById('home-content').classList.add('hidden');
+        document.getElementById('empty-home').classList.add('hidden');
+        renderNotifications();
+      } else {
+        document.getElementById('home-content').classList.toggle('hidden', showEmpty);
+        document.getElementById('empty-home').classList.toggle('hidden', !showEmpty);
+        if (name !== 'Home') toast(`${name} screen — next up`);
+      }
+    }
+
+    function toggleSidebar(open) {
+      document.getElementById('sidebar').classList.toggle('open', open);
+      document.getElementById('scrim').classList.toggle('open', open);
+    }
+
+    let scanFiles = [];
+    let scanMember = 'Auto-detect';
+    function togglePlusMenu() {
+      const m = document.getElementById('plus-menu');
+      m.classList.toggle('hidden');
+    }
+
+    function pickAttach(inputId) {
+      document.getElementById('plus-menu').classList.add('hidden');
+      document.getElementById(inputId).click();
+    }
+
+    document.addEventListener('click', (e) => {
+      const wrap = document.getElementById('plus-menu-wrap');
+      if (wrap && !wrap.contains(e.target)) {
+        const m = document.getElementById('plus-menu');
+        if (m) m.classList.add('hidden');
+      }
+    });
+
+    let cameraStream = null;
+
+    async function openLiveCamera() {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        document.getElementById('scan-camera').click();
+        return;
+      }
+      try {
+        cameraStream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: { ideal: 'environment' } },
+          audio: false
+        });
+        const video = document.getElementById('camera-video');
+        video.srcObject = cameraStream;
+        document.getElementById('camera-modal').classList.remove('hidden');
+      } catch (err) {
+        toast('Camera unavailable — opening photo picker');
+        document.getElementById('scan-camera').click();
+      }
+    }
+
+    function captureCameraShot() {
+      const video = document.getElementById('camera-video');
+      const canvas = document.getElementById('camera-canvas');
+      if (!video.videoWidth) return;
+      canvas.width = video.videoWidth;
+      canvas.height = video.videoHeight;
+      canvas.getContext('2d').drawImage(video, 0, 0);
+      canvas.toBlob(blob => {
+        if (!blob) return;
+        const file = new File([blob], `photo-${Date.now()}.png`, { type: 'image/png' });
+        scanFiles.push({ file, url: URL.createObjectURL(file) });
+        renderScanQueue();
+        closeLiveCamera();
+        document.getElementById('inline-ai-input').focus();
+        toast('Photo captured — add context or press →');
+      }, 'image/png');
+    }
+
+    function closeLiveCamera() {
+      if (cameraStream) {
+        cameraStream.getTracks().forEach(t => t.stop());
+        cameraStream = null;
+      }
+      const video = document.getElementById('camera-video');
+      if (video) video.srcObject = null;
+      document.getElementById('camera-modal').classList.add('hidden');
+    }
+
+    function fallbackCameraPicker() {
+      closeLiveCamera();
+      document.getElementById('scan-camera').click();
+    }
+
+    function addScanFiles(e) {
+      const incoming = Array.from(e.target.files || []);
+      if (!incoming.length) return;
+      incoming.forEach(file => {
+        const url = file.type.startsWith('image/') ? URL.createObjectURL(file) : null;
+        scanFiles.push({ file, url });
+      });
+      e.target.value = '';
+      renderScanQueue();
+      document.getElementById('inline-ai-input').focus();
+    }
+
+    function removeScanFile(idx) {
+      const item = scanFiles[idx];
+      if (item && item.url) URL.revokeObjectURL(item.url);
+      scanFiles.splice(idx, 1);
+      renderScanQueue();
+    }
+
+    function clearScanFiles() {
+      scanFiles.forEach(i => { if (i.url) URL.revokeObjectURL(i.url); });
+      scanFiles = [];
+      renderScanQueue();
+    }
+
+    function pickScanMember(el, name) {
+      scanMember = name;
+      el.parentElement.querySelectorAll('.type-pill').forEach(b => b.classList.remove('active'));
+      el.classList.add('active');
+    }
+
+    function renderScanQueue() {
+      const tray = document.getElementById('attach-tray');
+      const thumbs = document.getElementById('scan-thumbs');
+      const count = document.getElementById('scan-count');
+      tray.classList.toggle('hidden', scanFiles.length === 0);
+      count.textContent = `${scanFiles.length} file${scanFiles.length === 1 ? '' : 's'} attached`;
+      thumbs.innerHTML = scanFiles.map((item, i) => `
+        <div class="relative flex items-center gap-2 pr-2 pl-1 py-1 rounded-xl" style="background:#FFF8F2;">
+          ${item.url
+            ? `<img src="${item.url}" class="w-9 h-9 rounded-lg object-cover shrink-0" alt="" />`
+            : `<div class="w-9 h-9 rounded-lg flex items-center justify-center text-xs font-bold shrink-0" style="background:#FFF1E6; color:#EA580C;">PDF</div>`}
+          <span class="text-xs max-w-[110px] truncate" style="color:#523B2D;">${item.file.name}</span>
+          <button type="button" onclick="removeScanFile(${i})" class="w-5 h-5 rounded-full text-xs flex items-center justify-center cursor-pointer" style="background:#FFF1E6; color:#9A3412;">×</button>
+        </div>
+      `).join('');
+    }
+
+    function openSettings(open, tab) {
+      toggleSidebar(false);
+      document.getElementById('settings-modal').classList.toggle('hidden', !open);
+      if (open && tab) setSettingsTab(tab);
+    }
+
+    function setSettingsTab(tab) {
+      ['create', 'join', 'modules', 'account'].forEach(t => {
+        document.getElementById(`spane-${t}`).classList.toggle('hidden', t !== tab);
+        const btn = document.getElementById(`stab-${t}`);
+        btn.style.background = t === tab ? '#FFFFFF' : 'transparent';
+        btn.style.color = t === tab ? '#EA580C' : '#8A6853';
+        btn.style.fontWeight = t === tab ? '700' : '600';
+      });
+    }
+
+    const MODULE_CARDS = {
+      health: ['card-metric-health', 'card-panel-health'],
+      medicines: ['card-metric-medicines', 'card-panel-medicines'],
+      expenses: ['card-metric-expenses']
+    };
+
+    function toggleModule(key, enabled) {
+      const navEl = document.getElementById(`nav-${key}`);
+      if (navEl) {
+        const wasActive = navEl.classList.contains('active');
+        navEl.classList.toggle('hidden', !enabled);
+        if (!enabled && wasActive) {
+          const homeBtn = document.getElementById('nav-home');
+          document.querySelectorAll('#nav-list .nav-link').forEach(b => b.classList.remove('active'));
+          homeBtn.classList.add('active');
+        }
+      }
+      (MODULE_CARDS[key] || []).forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.classList.toggle('hidden', !enabled);
+      });
+      requestAnimationFrame(() => moveNavIndicator(document.querySelector('#nav-list .nav-link.active')));
+      toast(`${key[0].toUpperCase() + key.slice(1)} ${enabled ? 'enabled' : 'hidden'}`);
+    }
+
+    function pickType(el) {
+      el.parentElement.querySelectorAll('.type-pill').forEach(b => b.classList.remove('active'));
+      el.classList.add('active');
+    }
+
+    const homes = ['Our Family Home'];
+    let activeHomeIdx = 0;
+
+    function renderHomeHeader() {
+      const heading = document.getElementById('sidebar-home');
+      const trigger = document.getElementById('home-trigger');
+      const chevron = document.getElementById('home-chevron');
+      const pop = document.getElementById('home-popover');
+      if (homes.length === 0) {
+        heading.textContent = 'No home yet';
+        trigger.disabled = true;
+        trigger.style.cursor = 'default';
+        trigger.classList.remove('hover:bg-[#FFF1E6]');
+        chevron.classList.add('hidden');
+        pop.classList.add('hidden');
+        return;
+      }
+      heading.textContent = homes[activeHomeIdx];
+      if (homes.length > 1) {
+        trigger.disabled = false;
+        trigger.style.cursor = 'pointer';
+        trigger.classList.add('hover:bg-[#FFF1E6]');
+        chevron.classList.remove('hidden');
+        pop.innerHTML = homes.map((h, i) => `
+          <button type="button" onclick="switchHome(${i})"
+                  class="w-full px-3 py-2 rounded-xl text-left text-xs flex items-center justify-between gap-2 cursor-pointer transition"
+                  style="background:${i === activeHomeIdx ? '#FFF1E6' : 'transparent'}; color:${i === activeHomeIdx ? '#EA580C' : '#523B2D'}; font-weight:${i === activeHomeIdx ? '700' : '500'};">
+            <span class="truncate">${h}</span>
+            ${i === activeHomeIdx ? '<svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>' : ''}
+          </button>
+        `).join('');
+      } else {
+        trigger.disabled = true;
+        trigger.style.cursor = 'default';
+        trigger.classList.remove('hover:bg-[#FFF1E6]');
+        chevron.classList.add('hidden');
+        pop.classList.add('hidden');
+      }
+    }
+
+    function toggleHomeMenu() {
+      if (homes.length <= 1) return;
+      const pop = document.getElementById('home-popover');
+      const chevron = document.getElementById('home-chevron');
+      const open = pop.classList.toggle('hidden');
+      chevron.style.transform = open ? 'rotate(0deg)' : 'rotate(180deg)';
+    }
+
+    document.addEventListener('click', (e) => {
+      const wrap = document.getElementById('home-menu-wrap');
+      if (wrap && !wrap.contains(e.target)) {
+        document.getElementById('home-popover').classList.add('hidden');
+        document.getElementById('home-chevron').style.transform = 'rotate(0deg)';
+      }
+    });
+
+    function switchHome(idx) {
+      activeHomeIdx = parseInt(idx, 10) || 0;
+      document.getElementById('home-popover').classList.add('hidden');
+      document.getElementById('home-chevron').style.transform = 'rotate(0deg)';
+      renderHomeHeader();
+      toast(`Switched to "${homes[activeHomeIdx]}"`);
+    }
+
+    function applyHome(name) {
+      showEmpty = false;
+      const existing = homes.indexOf(name);
+      if (existing >= 0) {
+        activeHomeIdx = existing;
+      } else {
+        homes.push(name);
+        activeHomeIdx = homes.length - 1;
+      }
+      document.getElementById('empty-home').classList.add('hidden');
+      document.getElementById('home-content').classList.remove('hidden');
+      renderHomeHeader();
+    }
+
+    function createHome() {
+      const name = document.getElementById('new-home-name').value.trim();
+      if (!name) { toast('Enter a household name'); return; }
+      applyHome(name);
+      document.getElementById('new-home-name').value = '';
+      openSettings(false);
+      toast(`Created "${name}"`);
+    }
+
+    function joinHome() {
+      const code = document.getElementById('join-code').value.trim();
+      if (!code) { toast('Enter an invite code'); return; }
+      applyHome(`Home (${code.toUpperCase()})`);
+      document.getElementById('join-code').value = '';
+      openSettings(false);
+      toast('Joined household');
+    }
+
+    function toggleEmptyPreview() {
+      showEmpty = !showEmpty;
+      document.getElementById('empty-home').classList.toggle('hidden', !showEmpty);
+      document.getElementById('home-content').classList.toggle('hidden', showEmpty);
+      openSettings(false);
+    }
+
+    function toast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(window._t);
+      window._t = setTimeout(() => el.classList.remove('show'), 2200);
+    }
+
+    if (new URLSearchParams(window.location.search).get('new') === '1') {
+      showEmpty = true;
+      homes.length = 0;
+      document.getElementById('empty-home').classList.remove('hidden');
+      document.getElementById('home-content').classList.add('hidden');
+    }
+    // ---------- AI ASSISTANT (Pending / Completed / Chat) ----------
+    const pendingDrafts = [
+      { id: 1, source: 'QUICK_SCAN', title: 'Apollo Pharmacy bill · ₹650', detail: 'Member: Dad · Date: Dec 23 · Linked to Heart Clinic visit', time: '10 min ago' },
+      { id: 2, source: 'AI_CHAT', title: 'Add Glycomet 500 reminder', detail: 'Member: Dad · Daily 1:00 PM after lunch', time: '1 hour ago' }
+    ];
+    const completedTasks = [
+      { id: 101, source: 'QUICK_SCAN', title: 'Metropolis Lab Report saved', detail: 'Member: Mom · Vitamin D Deficiency · Dec 18', time: 'Yesterday' },
+      { id: 102, source: 'QUICK_SCAN', title: 'City Heart Clinic visit logged', detail: 'Member: Dad · Follow-up set for Dec 28', time: 'Dec 20' }
+    ];
+    const chatMessages = [
+      { role: 'ai', text: 'Hi Mathavan — ask me about family health history, upcoming doses, or type a command like "Add ₹380 medicine bill for Dad".' },
+      { role: 'user', text: "When is Dad's next checkup?" },
+      { role: 'ai', text: "Dad's BP follow-up at City Heart Clinic is on Dec 28. Want me to set a morning reminder?" }
+    ];
+
+    function setAiTab(tab) {
+      ['pending', 'completed'].forEach(t => {
+        document.getElementById(`aipane-${t}`).classList.toggle('hidden', t !== tab);
+        const btn = document.getElementById(`aitab-${t}`);
+        btn.style.background = t === tab ? '#FFFFFF' : 'transparent';
+        btn.style.color = t === tab ? '#EA580C' : '#7A5A46';
+        btn.style.fontWeight = t === tab ? '700' : '600';
+      });
+    }
+
+    function openUnifiedChat() {
+      document.getElementById('ai-content').classList.add('hidden');
+      document.getElementById('notif-content').classList.add('hidden');
+      document.getElementById('composer-wrap').classList.remove('hidden');
+      document.getElementById('greeting-top').classList.remove('hidden');
+      document.getElementById('home-content').classList.toggle('hidden', showEmpty);
+      document.getElementById('empty-home').classList.toggle('hidden', !showEmpty);
+      const homeBtn = document.getElementById('nav-home');
+      document.querySelectorAll('#nav-list .nav-link').forEach(b => b.classList.remove('active'));
+      homeBtn.classList.add('active');
+      requestAnimationFrame(() => {
+        moveNavIndicator(homeBtn);
+        flipComposerMode(true);
+        renderAiViews();
+        document.getElementById('inline-ai-input').focus();
+      });
+    }
+
+    function confirmDraft(id) {
+      const idx = pendingDrafts.findIndex(d => d.id === id);
+      if (idx === -1) return;
+      const [item] = pendingDrafts.splice(idx, 1);
+      completedTasks.unshift({ ...item, time: 'Just now' });
+      renderAiViews();
+      toast('Confirmed & moved to Completed by AI');
+    }
+
+    function dismissDraft(id) {
+      const idx = pendingDrafts.findIndex(d => d.id === id);
+      if (idx === -1) return;
+      pendingDrafts.splice(idx, 1);
+      renderAiViews();
+      toast('Draft dismissed');
+    }
+
+    function renderAiViews() {
+      const badge = document.getElementById('ai-nav-badge');
+      badge.textContent = String(pendingDrafts.length);
+      badge.classList.toggle('hidden', pendingDrafts.length === 0);
+      document.getElementById('aitab-pending-count').textContent = `(${pendingDrafts.length})`;
+      document.getElementById('aitab-done-count').textContent = `(${completedTasks.length})`;
+
+      document.getElementById('aipane-pending').innerHTML = pendingDrafts.map(d => `
+        <div class="glass-card p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div class="space-y-1 min-w-0">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="text-sm font-bold">${d.title}</span>
+              <span class="px-2 py-0.5 rounded-full text-xs font-semibold" style="background:#FFF1E6; color:#EA580C;">${d.source.replace('_', ' ')}</span>
+            </div>
+            <div class="text-xs" style="color:#7A5A46;">${d.detail}</div>
+            <div class="text-xs" style="color:#9A7660;">${d.time}</div>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <button onclick="dismissDraft(${d.id})" class="px-3.5 py-2 rounded-xl text-xs font-semibold cursor-pointer" style="background:#FFF1E6; color:#9A3412;">Dismiss</button>
+            <button onclick="confirmDraft(${d.id})" class="cta-btn px-4 py-2 text-xs font-semibold cursor-pointer">Confirm &amp; Save</button>
+          </div>
+        </div>
+      `).join('') || '<div class="glass-card p-8 text-center text-sm" style="color:#8A6853;">No pending drafts — everything is reviewed.</div>';
+
+      document.getElementById('aipane-completed').innerHTML = completedTasks.map(d => `
+        <div class="glass-card p-5 flex items-start justify-between gap-3">
+          <div class="space-y-1">
+            <div class="text-sm font-semibold">${d.title}</div>
+            <div class="text-xs" style="color:#7A5A46;">${d.detail}</div>
+          </div>
+          <div class="text-right shrink-0">
+            <div class="text-xs font-semibold" style="color:#16A34A;">Saved</div>
+            <div class="text-xs" style="color:#9A7660;">${d.time}</div>
+          </div>
+        </div>
+      `).join('');
+
+      const bubbles = chatMessages.map(m => `
+        <div class="flex ${m.role === 'user' ? 'justify-end' : 'justify-start'}">
+          <div class="max-w-[82%] px-4 py-3 rounded-2xl text-sm leading-relaxed ${m.role === 'user' ? '' : 'glass-card'}"
+               style="background:${m.role === 'user' ? 'linear-gradient(135deg,#FF8338,#EA580C)' : 'rgba(255,255,255,0.9)'}; color:${m.role === 'user' ? '#FFFFFF' : '#231914'};">
+            ${m.text}
+          </div>
+        </div>
+      `).join('');
+      const fullThread = document.getElementById('chat-thread');
+      const liveThread = document.getElementById('live-chat-thread');
+      if (fullThread) fullThread.innerHTML = bubbles;
+      if (liveThread) { liveThread.innerHTML = bubbles; liveThread.scrollTop = liveThread.scrollHeight; }
+      const liveCount = document.getElementById('live-chat-draft-count');
+      if (liveCount) liveCount.textContent = `(${pendingDrafts.length})`;
+    }
+
+    // ---------- GOOGLE-AI-MODE FLIP MORPH (TOP COMPOSER ↔ FULL CHAT) ----------
+    let voiceActive = false;
+
+    function flipComposerMode(enterChat) {
+      const card = document.getElementById('composer-card');
+      const wasChat = document.body.classList.contains('chat-mode');
+      if (wasChat === enterChat) return;
+
+      const oldTop = card.getBoundingClientRect().top;
+      document.body.classList.toggle('chat-mode', enterChat);
+      const newTop = card.getBoundingClientRect().top;
+      const deltaY = oldTop - newTop;
+
+      card.style.transition = 'none';
+      card.style.transform = `translateY(${deltaY}px)`;
+      void card.offsetHeight; // force layout before playing smooth glide
+      card.style.transition = 'transform 460ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 220ms ease, background 200ms ease';
+      card.style.transform = 'translateY(0)';
+      setTimeout(() => { card.style.transition = ''; card.style.transform = ''; }, 480);
+    }
+
+    function exitChatMode() {
+      flipComposerMode(false);
+    }
+
+    function openPendingFromChat() {
+      document.body.classList.remove('chat-mode');
+      selectNav(document.getElementById('nav-ai'), 'AI Assistant');
+      setAiTab('pending');
+    }
+
+    function handleComposerKey(e) {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        submitComposer(e);
+      }
+    }
+
+    function toggleInlineVoice() {
+      voiceActive = !voiceActive;
+      document.getElementById('inline-voice-strip').classList.toggle('hidden', !voiceActive);
+      const mic = document.getElementById('inline-mic-btn');
+      mic.style.background = voiceActive ? '#EA580C' : 'transparent';
+      mic.style.color = voiceActive ? '#FFFFFF' : '#7A5A46';
+    }
+
+    function stopInlineVoice() {
+      voiceActive = false;
+      document.getElementById('inline-voice-strip').classList.add('hidden');
+      const mic = document.getElementById('inline-mic-btn');
+      mic.style.background = 'transparent';
+      mic.style.color = '#7A5A46';
+      handleInlineCommand('Add ₹280 Apollo medicine bill for Dad', 'VOICE_AI');
+    }
+
+    function submitComposer(e) {
+      e.preventDefault();
+      const inp = document.getElementById('inline-ai-input');
+      const text = inp.value.trim();
+      if (!text && scanFiles.length === 0) return;
+
+      if (scanFiles.length > 0) {
+        const count = scanFiles.length;
+        const member = scanMember;
+        const names = scanFiles.map(i => i.file.name).join(', ');
+        clearScanFiles();
+        inp.value = '';
+        handleInlineBatch(count, member, names, text);
+        return;
+      }
+      inp.value = '';
+      handleInlineCommand(text, 'AI_CHAT');
+    }
+
+    function handleInlineBatch(count, member, names, context) {
+      flipComposerMode(true);
+      const userLine = `Uploaded ${count} file${count === 1 ? '' : 's'} (${names})${context ? ` — ${context}` : ''}`;
+      chatMessages.push({ role: 'user', text: userLine });
+      renderAiViews();
+      toast(`Processing ${count} file${count === 1 ? '' : 's'} in background...`);
+
+      setTimeout(() => {
+        pendingDrafts.unshift({
+          id: Date.now(),
+          source: 'SCAN_UPLOAD',
+          title: `${count}-file scan · ${member}`,
+          detail: context || `Auto-read date, member & bill/visit details from ${names}`,
+          time: 'Just now'
+        });
+        chatMessages.push({ role: 'ai', text: `Finished reading ${count} file${count === 1 ? '' : 's'} for ${member}. Draft is ready in Pending Drafts for your check.` });
+        pushNotification('AI_TASK', `${count}-file scan finished`, `Draft ready for ${member} — tap to review`, 'pending');
+        renderAiViews();
+      }, 700);
+    }
+
+    function handleInlineCommand(text, source) {
+      flipComposerMode(true);
+      chatMessages.push({ role: 'user', text });
+      renderAiViews();
+
+      setTimeout(() => {
+        const isAction = /^(add|log|save|remind|delete|update)/i.test(text);
+        let reply;
+        if (isAction) {
+          pendingDrafts.unshift({ id: Date.now(), source, title: text, detail: 'Verify before committing', time: 'Just now' });
+          reply = `Queued "${text}" in Pending Drafts — tap Pending Drafts above to confirm.`;
+          pushNotification('AI_TASK', 'New AI draft ready', text, 'pending');
+        } else {
+          reply = `Checked HomeSpace for "${text}". Live RAG answers connect to FastAPI + pgvector in Phase 4.`;
+          pushNotification('AI_REPLY', 'AI replied to your question', text, 'chat');
+        }
+        chatMessages.push({ role: 'ai', text: reply });
+        renderAiViews();
+      }, 420);
+    }
+
+    // ---------- NOTIFICATIONS (AI replies, background scans & reminders) ----------
+    const notifications = [
+      { id: 1, type: 'AI_TASK', title: 'Apollo Pharmacy bill ready for review', detail: '₹650 · Dad · Extracted from photo', time: '10 min ago', read: false, target: 'pending' },
+      { id: 2, type: 'MEDICATION', title: 'Dad · Glycomet 500 due at 1:00 PM', detail: 'After lunch reminder', time: 'Today', read: false, target: 'home' },
+      { id: 3, type: 'BILL', title: 'EB Electricity bill coming up', detail: 'Due Jan 03 · Est. ₹1,450', time: 'Reminder', read: false, target: 'home' }
+    ];
+
+    function pushNotification(type, title, detail, target) {
+      notifications.unshift({ id: Date.now() + Math.random(), type, title, detail, time: 'Just now', read: false, target });
+      renderNotifications();
+      // Only toast when user navigated away from active chat/notifications
+      if (!document.body.classList.contains('chat-mode')) {
+        toast(`Notification: ${title}`);
+      }
+    }
+
+    function markAllNotifsRead() {
+      notifications.forEach(n => n.read = true);
+      renderNotifications();
+      toast('All notifications marked read');
+    }
+
+    function openNotif(id) {
+      const n = notifications.find(x => x.id === id);
+      if (!n) return;
+      n.read = true;
+      renderNotifications();
+      if (n.target === 'pending') {
+        selectNav(document.getElementById('nav-ai'), 'AI Assistant');
+        setAiTab('pending');
+      } else if (n.target === 'chat') {
+        openUnifiedChat();
+      } else {
+        selectNav(document.getElementById('nav-home'), 'Home');
+      }
+    }
+
+    function renderNotifications() {
+      const unread = notifications.filter(n => !n.read).length;
+      const badge = document.getElementById('notif-nav-badge');
+      badge.textContent = String(unread);
+      badge.classList.toggle('hidden', unread === 0);
+
+      document.getElementById('notif-list').innerHTML = notifications.map(n => `
+        <button type="button" onclick="openNotif(${n.id})"
+                class="w-full glass-card p-5 text-left flex items-start justify-between gap-4 cursor-pointer transition hover:brightness-[0.99] ${n.read ? 'opacity-65' : ''}">
+          <div class="space-y-1 min-w-0">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="text-sm ${n.read ? 'font-medium' : 'font-bold'}">${n.title}</span>
+              <span class="px-2 py-0.5 rounded-full text-xs font-semibold" style="background:#FFF1E6; color:#EA580C;">${n.type.replace('_', ' ')}</span>
+            </div>
+            <div class="text-xs" style="color:#7A5A46;">${n.detail}</div>
+          </div>
+          <div class="text-xs shrink-0 text-right" style="color:#9A7660;">
+            <div>${n.time}</div>
+            ${n.read ? '' : '<div class="font-semibold mt-1" style="color:#EA580C;">Unread</div>'}
+          </div>
+        </button>
+      `).join('') || '<div class="glass-card p-8 text-center text-sm" style="color:#8A6853;">No notifications yet.</div>';
+    }
+
+    renderHomeHeader();
+    renderDoses();
+    renderAiViews();
+    renderNotifications();
+    requestAnimationFrame(() => moveNavIndicator(document.querySelector('#nav-list .nav-link.active')));
+  </script>
+</body>
+</html>

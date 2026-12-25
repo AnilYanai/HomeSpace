@@ -28,8 +28,9 @@ One free, **open-source**, self-hosted **House Management System** — built for
 ## Core Relational Schema (Target ~22 Normalized Tables)
 Built gradually — **DO NOT create all tables on Day 1.**
 
-1. **Identity, Multi-Home & Privacy**
+1. **Identity, Multi-Home, Modularity & Privacy**
    - `households` (id, name, type: `FAMILY` / `ELDERS_HOME` / `CHILDRENS_HOME`, created_at)
+   - `household_modules` (household_id, module_key: `HEALTH_HISTORY` / `MEDICINES` / `EXPENSES` / `INCOME` / `FAMILY_GRAPH` / `PRIVATE_VAULT`, enabled) — progressive disclosure: every module toggles independently per home in Settings
    - `members` (id, household_id, name, role: `ADMIN` / `MEMBER` / `CAREGIVER` / `RESIDENT`, auth hash NULL for non-login relatives/dependents)
    - `relationships` (id, household_id, from_member_id, to_member_id, relation_type: `PARENT_OF` / `SPOUSE_OF` / `GUARDIAN_OF` / `CAREGIVER_OF`, notes) — directed graph edge table (family tree + care network)
    - `vaults` (id, household_id, owner_member_id, name, visibility: `PRIVATE` / `FAMILY`)
@@ -42,7 +43,7 @@ Built gradually — **DO NOT create all tables on Day 1.**
    - `medication_schedules` (id, medication_id, time_of_day, dosage, before_after_food, days_of_week, start_date, end_date NULL)
    - `medication_dose_logs` (id, schedule_id, scheduled_for, status: `TAKEN` / `SKIPPED` / `MISSED`, logged_at)
    - `events` (id, vault_id, member_id, title, event_type: `FAMILY` / `PRIVATE` / `BIRTHDAY` / `CHECKUP`, event_date, recurrence_rule NULL, remind_before_minutes)
-   - `notifications` (id, member_id, entity_type: `MEDICATION` / `BILL` / `APPOINTMENT` / `EVENT` / `LOAN` / `MAINTENANCE`, entity_id, title, fire_at, sent_at NULL, read_at NULL, status)
+   - `notifications` (id, member_id, entity_type: `MEDICATION` / `BILL` / `APPOINTMENT` / `EVENT` / `LOAN` / `MAINTENANCE` / `AI_TASK` / `AI_REPLY`, entity_id, title, fire_at, sent_at NULL, read_at NULL, status) — also alerts when slow background AI scans, heavy RAG searches, or AI replies complete (in-app inbox + optional PWA/browser push)
 3. **Expenses, Income, Budgets, Bills & Loans (Double-Safety Ledger)**
    - `categories` (id, name, parent_id — supports hierarchy: Health → Medicine / Consultation / Lab)
    - `income_entries` (id, vault_id, member_id, source, amount `NUMERIC(12,2)`, received_at, notes, deleted_at NULL)
@@ -52,6 +53,8 @@ Built gradually — **DO NOT create all tables on Day 1.**
    - `bill_payments` (id, recurring_bill_id, expense_id, paid_for_period, paid_at)
    - `loans` (id, vault_id, member_id, lender_name, loan_type: `TAKEN` / `GIVEN`, principal_amount `NUMERIC(12,2)`, interest_rate `NUMERIC(6,3)`, emi_amount `NUMERIC(12,2)` NULL, start_date, end_date NULL, status)
    - `loan_payments` (id, loan_id, expense_id NULL, principal_paid `NUMERIC(12,2)`, interest_paid `NUMERIC(12,2)`, paid_at, notes)
+   - `cash_streams` (id, household_id, vault_id, name, direction: `IN` / `OUT`, stream_type: `RENT` / `DAIRY_MILK` / `SIDE_BUSINESS` / `OTHER`, counterparty_name NULL, default_unit NULL, default_rate `NUMERIC(10,2)` NULL, active) — covers rent paid, tenant rent received, cow/milk sales, or any tiny home business
+   - `quantity_logs` (id, stream_id, logged_for_date, slot: `MORNING` / `EVENING` / `FULL`, quantity `NUMERIC(10,2)`, unit_rate `NUMERIC(10,2)`, total_amount `NUMERIC(12,2)` — computed, notes) — daily milk liters, water cans, tailoring pieces, auto-summed monthly per customer/stream
 4. **Encrypted Documents, Private Notes & RAG**
    - `notes` (id, vault_id, member_id, title, ciphertext, encryption_iv, key_version, updated_at, deleted_at NULL) — each member's private encrypted notes
    - `documents` (id, vault_id, storage_key, original_name, mime_type, size_bytes, sha256_hash, encryption_iv, key_version, uploaded_by, deleted_at NULL)
